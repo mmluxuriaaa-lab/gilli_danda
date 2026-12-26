@@ -19,6 +19,10 @@ jobs:
           export ANDROID_HOME="/usr/local/lib/android/sdk"
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-29" "platforms;android-30" "build-tools;29.0.3" "ndk;25.2.9519653"
           cp "$ANDROID_HOME/platforms/android-30/android.jar" "$ANDROID_HOME/platforms/android-29/android.jar"
+          LATEST_BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -n 1)
+          cp "$ANDROID_HOME/build-tools/29.0.3/dx" "$LATEST_BT/dx"
+          mkdir -p "$LATEST_BT/lib"
+          cp "$ANDROID_HOME/build-tools/29.0.3/lib/dx.jar" "$LATEST_BT/lib/dx.jar"
       - name: Install cargo-quad-apk
         run: cargo install cargo-quad-apk
       - name: Build APK
