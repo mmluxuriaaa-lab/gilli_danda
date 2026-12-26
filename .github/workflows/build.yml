@@ -11,7 +11,7 @@ jobs:
           java-version: '17'
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: aarch64-linux-android,armv7-linux-androideabi
+          targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
       - name: Install Android 29 & NDK 25
         run: |
           export ANDROID_HOME="/usr/local/lib/android/sdk"
@@ -24,7 +24,7 @@ jobs:
           export NDK_HOME="/usr/local/lib/android/sdk/ndk/25.2.9519653"
           export PATH="$PATH:$ANDROID_HOME/build-tools/29.0.3:$ANDROID_HOME/platform-tools"
           BIN="$NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
-          for arch in arm-linux-androideabi aarch64-linux-android; do
+          for arch in arm-linux-androideabi aarch64-linux-android i686-linux-android x86_64-linux-android; do
             ln -sf "$BIN/llvm-ar" "$BIN/${arch}-ar"
             ln -sf "$BIN/ld.lld" "$BIN/${arch}-ld"
             ln -sf "$BIN/llvm-readelf" "$BIN/${arch}-readelf"
@@ -34,8 +34,12 @@ jobs:
           done
           U_ARM=$(find "$NDK_HOME" -name "libunwind.a" | grep "/arm/" | head -n 1 | xargs dirname)
           U_A64=$(find "$NDK_HOME" -name "libunwind.a" | grep "/aarch64/" | head -n 1 | xargs dirname)
+          U_I686=$(find "$NDK_HOME" -name "libunwind.a" | grep "/i386/" | head -n 1 | xargs dirname)
+          U_X64=$(find "$NDK_HOME" -name "libunwind.a" | grep "/x86_64/" | head -n 1 | xargs dirname)
           export CARGO_TARGET_ARMV7_LINUX_ANDROIDEABI_RUSTFLAGS="-L $U_ARM"
           export CARGO_TARGET_AARCH64_LINUX_ANDROID_RUSTFLAGS="-L $U_A64"
+          export CARGO_TARGET_I686_LINUX_ANDROID_RUSTFLAGS="-L $U_I686"
+          export CARGO_TARGET_X86_64_LINUX_ANDROID_RUSTFLAGS="-L $U_X64"
           cargo quad-apk build --release
       - uses: actions/upload-artifact@v4
         with:
