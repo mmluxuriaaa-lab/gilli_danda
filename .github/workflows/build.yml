@@ -1,54 +1,21 @@
-name: Build Android APK
+name: Build Godot 4 Android APK
 on: [push]
 jobs:
   build:
     runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.2.2
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: 'temurin'
-          java-version: '8'
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
-      - name: Install Android 30 & NDK 25
+      - name: Setup Export Templates
         run: |
-          export JAVA_HOME="$JAVA_HOME_17_X64"
-          export PATH="$JAVA_HOME/bin:$PATH"
-          export ANDROID_HOME="/usr/local/lib/android/sdk"
-          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-29" "platforms;android-30" "build-tools;29.0.3" "ndk;25.2.9519653"
-          cp "$ANDROID_HOME/platforms/android-30/android.jar" "$ANDROID_HOME/platforms/android-29/android.jar"
-          LATEST_BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -n 1)
-          cp "$ANDROID_HOME/build-tools/29.0.3/dx" "$LATEST_BT/dx"
-          mkdir -p "$LATEST_BT/lib"
-          cp "$ANDROID_HOME/build-tools/29.0.3/lib/dx.jar" "$LATEST_BT/lib/dx.jar"
-      - name: Install cargo-quad-apk
-        run: cargo install cargo-quad-apk
-      - name: Build APK
+          mkdir -p ~/.local/share/godot/export_templates
+          mv /root/.local/share/godot/export_templates/* ~/.local/share/godot/export_templates/ || true
+      - name: Build Android APK
         run: |
-          export ANDROID_HOME="/usr/local/lib/android/sdk"
-          export NDK_HOME="/usr/local/lib/android/sdk/ndk/25.2.9519653"
-          export PATH="$PATH:$ANDROID_HOME/build-tools/29.0.3:$ANDROID_HOME/platform-tools"
-          BIN="$NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
-          for arch in arm-linux-androideabi aarch64-linux-android i686-linux-android x86_64-linux-android; do
-            ln -sf "$BIN/llvm-ar" "$BIN/${arch}-ar"
-            ln -sf "$BIN/ld.lld" "$BIN/${arch}-ld"
-            ln -sf "$BIN/llvm-readelf" "$BIN/${arch}-readelf"
-            ln -sf "$BIN/llvm-objcopy" "$BIN/${arch}-objcopy"
-            ln -sf "$BIN/llvm-objdump" "$BIN/${arch}-objdump"
-            ln -sf "$BIN/llvm-strip" "$BIN/${arch}-strip"
-          done
-          U_ARM=$(find "$NDK_HOME" -name "libunwind.a" | grep "/arm/" | head -n 1 | xargs dirname)
-          U_A64=$(find "$NDK_HOME" -name "libunwind.a" | grep "/aarch64/" | head -n 1 | xargs dirname)
-          U_I686=$(find "$NDK_HOME" -name "libunwind.a" | grep "/i386/" | head -n 1 | xargs dirname)
-          U_X64=$(find "$NDK_HOME" -name "libunwind.a" | grep "/x86_64/" | head -n 1 | xargs dirname)
-          export CARGO_TARGET_ARMV7_LINUX_ANDROIDEABI_RUSTFLAGS="-L $U_ARM"
-          export CARGO_TARGET_AARCH64_LINUX_ANDROID_RUSTFLAGS="-L $U_A64"
-          export CARGO_TARGET_I686_LINUX_ANDROID_RUSTFLAGS="-L $U_I686"
-          export CARGO_TARGET_X86_64_LINUX_ANDROID_RUSTFLAGS="-L $U_X64"
-          cargo quad-apk build --release
+          mkdir -p build
+          godot --headless --verbose --export-debug "Android" build/gilli_danda_3d.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: gilli-danda-apk
-          path: target/**/*.apk
+          name: gilli-danda-3d-apk
+          path: build/*.apk
