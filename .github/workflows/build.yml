@@ -24,10 +24,14 @@ jobs:
           export NDK_HOME="/usr/local/lib/android/sdk/ndk/25.2.9519653"
           export PATH="$PATH:$ANDROID_HOME/build-tools/29.0.3:$ANDROID_HOME/platform-tools"
           BIN="$NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
-          ln -sf "$BIN/llvm-ar" "$BIN/arm-linux-androideabi-ar"
-          ln -sf "$BIN/llvm-ar" "$BIN/aarch64-linux-android-ar"
-          ln -sf "$BIN/ld.lld" "$BIN/arm-linux-androideabi-ld"
-          ln -sf "$BIN/ld.lld" "$BIN/aarch64-linux-android-ld"
+          for arch in arm-linux-androideabi aarch64-linux-android; do
+            ln -sf "$BIN/llvm-ar" "$BIN/${arch}-ar"
+            ln -sf "$BIN/ld.lld" "$BIN/${arch}-ld"
+            ln -sf "$BIN/llvm-readelf" "$BIN/${arch}-readelf"
+            ln -sf "$BIN/llvm-objcopy" "$BIN/${arch}-objcopy"
+            ln -sf "$BIN/llvm-objdump" "$BIN/${arch}-objdump"
+            ln -sf "$BIN/llvm-strip" "$BIN/${arch}-strip"
+          done
           U_ARM=$(find "$NDK_HOME" -name "libunwind.a" | grep "/arm/" | head -n 1 | xargs dirname)
           U_A64=$(find "$NDK_HOME" -name "libunwind.a" | grep "/aarch64/" | head -n 1 | xargs dirname)
           export CARGO_TARGET_ARMV7_LINUX_ANDROIDEABI_RUSTFLAGS="-L $U_ARM"
@@ -36,4 +40,4 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: gilli-danda-apk
-          path: target/android-artifacts/release/apk/*.apk
+          path: target/**/*.apk
