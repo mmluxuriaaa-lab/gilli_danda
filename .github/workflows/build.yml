@@ -3,12 +3,19 @@ on: [push]
 jobs:
   build:
     runs-on: ubuntu-latest
-    container:
-      image: notfl3/cargo-apk
     steps:
       - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - name: Install cargo-quad-apk
+        run: cargo install cargo-quad-apk
       - name: Build APK
-        run: cargo quad-apk build --release
+        run: |
+          export ANDROID_HOME="/usr/local/lib/android/sdk"
+          export ANDROID_NDK_HOME=$(ls -d /usr/local/lib/android/sdk/ndk/* | sort -V | tail -n 1)
+          echo "Using NDK: $ANDROID_NDK_HOME"
+          cargo quad-apk build --release
       - uses: actions/upload-artifact@v4
         with:
           name: gilli-danda-apk
