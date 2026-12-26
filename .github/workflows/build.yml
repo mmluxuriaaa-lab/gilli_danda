@@ -8,13 +8,16 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android
+      - name: Install Android 29 Platform
+        run: |
+          export ANDROID_HOME="/usr/local/lib/android/sdk"
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-29" "build-tools;29.0.3"
       - name: Install cargo-quad-apk
         run: cargo install cargo-quad-apk
       - name: Build APK
         run: |
           export ANDROID_HOME="/usr/local/lib/android/sdk"
           export NDK_HOME=$(ls -d /usr/local/lib/android/sdk/ndk/* | sort -V | tail -n 1)
-          echo "Using NDK: $NDK_HOME"
           cargo quad-apk build --release
       - uses: actions/upload-artifact@v4
         with:
