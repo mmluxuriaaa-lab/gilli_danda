@@ -1,0 +1,12 @@
+[package]
+name = "gilli_danda"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+macroquad = "0.4"
+
+[package.metadata.android]
+package = "com.mmp.gillidanda"
+build_targets = ["aarch64-linux-android"]
+label = "Gilli Danda"
