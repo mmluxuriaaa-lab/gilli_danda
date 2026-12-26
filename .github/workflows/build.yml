@@ -5,6 +5,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android,armv7-linux-androideabi
@@ -18,8 +22,12 @@ jobs:
         run: |
           export ANDROID_HOME="/usr/local/lib/android/sdk"
           export NDK_HOME="/usr/local/lib/android/sdk/ndk/25.2.9519653"
-          ln -sf "$NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ar" "$NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/arm-linux-androideabi-ar"
-          ln -sf "$NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ar" "$NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android-ar"
+          export PATH="$PATH:$ANDROID_HOME/build-tools/29.0.3:$ANDROID_HOME/platform-tools"
+          BIN="$NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          ln -sf "$BIN/llvm-ar" "$BIN/arm-linux-androideabi-ar"
+          ln -sf "$BIN/llvm-ar" "$BIN/aarch64-linux-android-ar"
+          ln -sf "$BIN/ld.lld" "$BIN/arm-linux-androideabi-ld"
+          ln -sf "$BIN/ld.lld" "$BIN/aarch64-linux-android-ld"
           cargo quad-apk build --release
       - uses: actions/upload-artifact@v4
         with:
