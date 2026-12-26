@@ -1,143 +1,82 @@
-use macroquad::audio::{load_sound_from_bytes, play_sound, stop_sound, PlaySoundParams, Sound};
+use macroquad::audio::{load_sound_from_bytes, play_sound, PlaySoundParams, Sound};
 
 pub struct DesiSounds {
-    pub tip: Sound,
-    pub hit: Sound,
-    pub coin: Sound,
-    pub win: Sound,
-    pub miss: Sound,
-    pub bg_music: Sound,
+    pub v_maar: Sound,
+    pub v_wah: Sound,
+    pub v_win: Sound,
+    pub v_out: Sound,
+    pub wood_hit: Sound,
+    pub coin_ping: Sound,
 }
 
 impl DesiSounds {
     pub async fn new() -> Self {
-        let tip_wav = make_melody_wav(&[(587.33, 0.09, 0.45, true)], 22050);
+        let maar_bytes = include_bytes!("../assets/v_maar.wav");
+        let wah_bytes = include_bytes!("../assets/v_wah.wav");
+        let win_bytes = include_bytes!("../assets/v_win.wav");
+        let out_bytes = include_bytes!("../assets/v_out.wav");
+
         let hit_wav = make_wood_hit_wav(22050);
-        let coin_wav = make_melody_wav(
-            &[
-                (523.25, 0.08, 0.42, true),
-                (659.25, 0.08, 0.42, true),
-                (783.99, 0.18, 0.48, true),
-            ],
-            22050,
-        );
-        let win_wav = make_melody_wav(
-            &[
-                (523.25, 0.13, 0.45, false),
-                (587.33, 0.13, 0.45, false),
-                (659.25, 0.13, 0.48, false),
-                (783.99, 0.15, 0.50, false),
-                (880.00, 0.15, 0.50, false),
-                (1046.50, 0.35, 0.52, false),
-            ],
-            22050,
-        );
-        let miss_wav = make_melody_wav(
-            &[(392.00, 0.16, 0.35, false), (329.63, 0.25, 0.35, false)],
-            22050,
-        );
-        // Sukoon wali dheemi Raag Yaman / Bansuri ambient loop
-        let bg_wav = make_ambient_raag_wav(22050);
+        let coin_wav = make_soft_chime_wav(22050);
 
         Self {
-            tip: load_sound_from_bytes(&tip_wav).await.unwrap(),
-            hit: load_sound_from_bytes(&hit_wav).await.unwrap(),
-            coin: load_sound_from_bytes(&coin_wav).await.unwrap(),
-            win: load_sound_from_bytes(&win_wav).await.unwrap(),
-            miss: load_sound_from_bytes(&miss_wav).await.unwrap(),
-            bg_music: load_sound_from_bytes(&bg_wav).await.unwrap(),
+            v_maar: load_sound_from_bytes(maar_bytes).await.unwrap(),
+            v_wah: load_sound_from_bytes(wah_bytes).await.unwrap(),
+            v_win: load_sound_from_bytes(win_bytes).await.unwrap(),
+            v_out: load_sound_from_bytes(out_bytes).await.unwrap(),
+            wood_hit: load_sound_from_bytes(&hit_wav).await.unwrap(),
+            coin_ping: load_sound_from_bytes(&coin_wav).await.unwrap(),
         }
     }
 
-    pub fn start_bg(&self) {
-        play_sound(&self.bg_music, PlaySoundParams { looped: true, volume: 0.22 });
+    pub fn play_maar(&self) {
+        play_sound(&self.v_maar, PlaySoundParams { looped: false, volume: 1.0 });
     }
-    pub fn stop_bg(&self) {
-        stop_sound(&self.bg_music);
-    }
-    pub fn play_tip(&self) {
-        play_sound(&self.tip, PlaySoundParams { looped: false, volume: 0.80 });
-    }
-    pub fn play_hit(&self) {
-        play_sound(&self.hit, PlaySoundParams { looped: false, volume: 0.92 });
-    }
-    pub fn play_coin(&self) {
-        play_sound(&self.coin, PlaySoundParams { looped: false, volume: 0.85 });
+    pub fn play_wah(&self) {
+        play_sound(&self.wood_hit, PlaySoundParams { looped: false, volume: 0.9 });
+        play_sound(&self.v_wah, PlaySoundParams { looped: false, volume: 1.0 });
     }
     pub fn play_win(&self) {
-        play_sound(&self.win, PlaySoundParams { looped: false, volume: 0.88 });
+        play_sound(&self.v_win, PlaySoundParams { looped: false, volume: 1.0 });
     }
-    pub fn play_miss(&self) {
-        play_sound(&self.miss, PlaySoundParams { looped: false, volume: 0.72 });
+    pub fn play_out(&self) {
+        play_sound(&self.v_out, PlaySoundParams { looped: false, volume: 1.0 });
     }
-}
-
-fn make_ambient_raag_wav(sample_rate: u32) -> Vec<u8> {
-    // Komal sukoon bhare sur: Sa - Ga - Pa - Ni - Sa - Pa - Ga - Re
-    let notes = [
-        (261.63, 0.9),
-        (329.63, 0.9),
-        (392.00, 0.9),
-        (493.88, 0.9),
-        (523.25, 1.1),
-        (392.00, 0.9),
-        (329.63, 0.9),
-        (293.66, 1.1),
-    ];
-    let mut samples: Vec<i16> = Vec::new();
-    for &(freq, dur) in &notes {
-        let count = (sample_rate as f32 * dur) as usize;
-        for i in 0..count {
-            let t = i as f32 / sample_rate as f32;
-            let p = i as f32 / count as f32;
-            let env = (p * std::f32::consts::PI).sin().powf(0.8);
-            let flute = (2.0 * std::f32::consts::PI * freq * t).sin()
-                + 0.22 * (2.0 * std::f32::consts::PI * freq * 2.0 * t).sin();
-            let tanpura = 0.25 * (2.0 * std::f32::consts::PI * 130.81 * t).sin();
-            let wave = (flute * 0.35 + tanpura) * env;
-            samples.push((wave.clamp(-1.0, 1.0) * 32000.0) as i16);
-        }
+    pub fn play_coin(&self) {
+        play_sound(&self.coin_ping, PlaySoundParams { looped: false, volume: 0.75 });
     }
-    wrap_pcm_as_wav(&samples, sample_rate)
-}
-
-fn make_melody_wav(notes: &[(f32, f32, f32, bool)], sample_rate: u32) -> Vec<u8> {
-    let mut samples: Vec<i16> = Vec::new();
-    for &(freq, dur, vol, pluck) in notes {
-        let count = (sample_rate as f32 * dur) as usize;
-        for i in 0..count {
-            let t = i as f32 / sample_rate as f32;
-            let progress = i as f32 / count as f32;
-            let attack = (t / 0.015).min(1.0);
-            let decay = if pluck { (-progress * 4.5).exp() } else { (1.0 - progress).powf(1.3) };
-            let env = attack * decay;
-            let wave = ((2.0 * std::f32::consts::PI * freq * t).sin()
-                + 0.28 * (2.0 * std::f32::consts::PI * freq * 2.0 * t).sin())
-                * env
-                * vol;
-            samples.push((wave.clamp(-1.0, 1.0) * 32000.0) as i16);
-        }
-    }
-    wrap_pcm_as_wav(&samples, sample_rate)
 }
 
 fn make_wood_hit_wav(sample_rate: u32) -> Vec<u8> {
-    let count = (sample_rate as f32 * 0.16) as usize;
+    let count = (sample_rate as f32 * 0.14) as usize;
     let mut samples: Vec<i16> = Vec::with_capacity(count);
     for i in 0..count {
         let t = i as f32 / sample_rate as f32;
-        let progress = i as f32 / count as f32;
-        let env = (t / 0.004).min(1.0) * (-progress * 14.0).exp();
-        let wave = ((2.0 * std::f32::consts::PI * 145.0 * t * (1.0 - progress * 0.4)).sin()
-            + 0.55 * (2.0 * std::f32::consts::PI * 420.0 * t).sin())
+        let p = i as f32 / count as f32;
+        let env = (t / 0.004).min(1.0) * (-p * 16.0).exp();
+        let wave = ((2.0 * std::f32::consts::PI * 140.0 * t).sin()
+            + 0.45 * (2.0 * std::f32::consts::PI * 380.0 * t).sin())
             * env
-            * 0.85;
+            * 0.8;
         samples.push((wave.clamp(-1.0, 1.0) * 32000.0) as i16);
     }
-    wrap_pcm_as_wav(&samples, sample_rate)
+    wrap_wav(&samples, sample_rate)
 }
 
-fn wrap_pcm_as_wav(samples: &[i16], sample_rate: u32) -> Vec<u8> {
+fn make_soft_chime_wav(sample_rate: u32) -> Vec<u8> {
+    let count = (sample_rate as f32 * 0.22) as usize;
+    let mut samples: Vec<i16> = Vec::with_capacity(count);
+    for i in 0..count {
+        let t = i as f32 / sample_rate as f32;
+        let p = i as f32 / count as f32;
+        let env = (t / 0.01).min(1.0) * (-p * 7.0).exp();
+        let wave = (2.0 * std::f32::consts::PI * 880.0 * t).sin() * env * 0.6;
+        samples.push((wave.clamp(-1.0, 1.0) * 32000.0) as i16);
+    }
+    wrap_wav(&samples, sample_rate)
+}
+
+fn wrap_wav(samples: &[i16], sample_rate: u32) -> Vec<u8> {
     let data_size = (samples.len() * 2) as u32;
     let file_size = 36 + data_size;
     let mut wav = Vec::with_capacity(file_size as usize + 8);
