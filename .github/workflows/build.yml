@@ -28,6 +28,10 @@ jobs:
           ln -sf "$BIN/llvm-ar" "$BIN/aarch64-linux-android-ar"
           ln -sf "$BIN/ld.lld" "$BIN/arm-linux-androideabi-ld"
           ln -sf "$BIN/ld.lld" "$BIN/aarch64-linux-android-ld"
+          U_ARM=$(find "$NDK_HOME" -name "libunwind.a" | grep "/arm/" | head -n 1 | xargs dirname)
+          U_A64=$(find "$NDK_HOME" -name "libunwind.a" | grep "/aarch64/" | head -n 1 | xargs dirname)
+          export CARGO_TARGET_ARMV7_LINUX_ANDROIDEABI_RUSTFLAGS="-L $U_ARM"
+          export CARGO_TARGET_AARCH64_LINUX_ANDROID_RUSTFLAGS="-L $U_A64"
           cargo quad-apk build --release
       - uses: actions/upload-artifact@v4
         with:
