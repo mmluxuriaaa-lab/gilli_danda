@@ -7,19 +7,21 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: aarch64-linux-android
-      - name: Install Android 29 Platform
+          targets: aarch64-linux-android,armv7-linux-androideabi
+      - name: Install Android 29 & NDK 25
         run: |
           export ANDROID_HOME="/usr/local/lib/android/sdk"
-          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-29" "build-tools;29.0.3"
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-29" "build-tools;29.0.3" "ndk;25.2.9519653"
       - name: Install cargo-quad-apk
         run: cargo install cargo-quad-apk
       - name: Build APK
         run: |
           export ANDROID_HOME="/usr/local/lib/android/sdk"
-          export NDK_HOME=$(ls -d /usr/local/lib/android/sdk/ndk/* | sort -V | tail -n 1)
+          export NDK_HOME="/usr/local/lib/android/sdk/ndk/25.2.9519653"
+          ln -sf "$NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ar" "$NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/arm-linux-androideabi-ar"
+          ln -sf "$NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ar" "$NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android-ar"
           cargo quad-apk build --release
       - uses: actions/upload-artifact@v4
         with:
           name: gilli-danda-apk
-          path: target/aarch64-linux-android/release/*.apk
+          path: target/android-artifacts/release/apk/*.apk
