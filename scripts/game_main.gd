@@ -232,6 +232,7 @@ func build_modern_ui():
 	add_child(layer)
 	ui_root = Control.new()
 	ui_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ui_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(ui_root)
 
 	home_panel = Control.new()
@@ -525,7 +526,7 @@ func start_level(lvl: int):
 func _unhandled_input(event):
 	if screen != Screen.PLAY:
 		return
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+	if (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT) or (event is InputEventScreenTouch and event.pressed):
 		if state == State.READY:
 			snd_maar.play()
 			gilli_vel = Vector3(0.0, 7.6, 0.15)
