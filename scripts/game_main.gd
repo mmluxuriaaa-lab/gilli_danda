@@ -546,6 +546,7 @@ func refresh_ui_texts():
 	lbl_over_title.text = LangUI.tr_txt(lang, "game_over")
 	btn_retry.text = LangUI.tr_txt(lang, "retry")
 
+
 func start_level(lvl: int):
 	current_level = lvl
 	state = State.GUCCHI_READY
@@ -553,30 +554,23 @@ func start_level(lvl: int):
 	bounce_count = 0
 	target_dandas = 25 + current_level * 8
 	target_gate.position = Vector3(0, 0, float(target_dandas) * 1.15)
-
 	gilli_node.position = Vector3(0.0, 0.08, 0.45)
 	gilli_node.rotation = Vector3.ZERO
 	gilli_vel = Vector3.ZERO
-
 	danda_pivot.position = Vector3(0.0, 0.06, 0.35)
 	danda_pivot.rotation_degrees = Vector3(72, 0, 0)
-
 	ring_collected = false
 	ring_node.visible = true
 	ring_node.position = Vector3(0.0, 2.8, float(target_dandas) * 0.65)
-
 	for f in fielders:
 		f.queue_free()
 	fielders.clear()
-
 	var f_count = mini(1 + current_level / 3, 3)
 	for i in range(f_count):
 		var f_node = WorldBuilder.create_fielder_3d(self, Color(0.88, 0.22, 0.25))
 		var lane = -1.25 if i % 2 == 0 else 1.25
-		var fz = 11.0 + i * 7.5
-		f_node.position = Vector3(lane, 0.0, fz)
+		f_node.position = Vector3(lane, 0.0, 11.0 + i * 7.5)
 		fielders.append(f_node)
-
 	lbl_banner.text = LangUI.tr_txt(lang, "step1_gucchi")
 	switch_screen(Screen.PLAY)
 
@@ -586,7 +580,6 @@ func _input(event):
 	var is_tap = (event is InputEventScreenTouch and event.pressed) or (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT)
 	if not is_tap or event.position.y < 180.0:
 		return
-
 	if state == State.GUCCHI_READY:
 		play_sfx(snd_hit)
 		sparkles.position = gilli_node.position
@@ -596,7 +589,6 @@ func _input(event):
 		var aim_x = clamp((event.position.x - 360.0) / 360.0, -0.6, 0.6) * 2.5
 		gilli_vel = Vector3(aim_x, 6.2, 13.5 + power_acc * 6.0)
 		state = State.GUCCHI_FLY
-
 	elif state == State.DHAR_READY:
 		play_sfx(snd_tip)
 		sparkles.position = gilli_node.position
@@ -606,7 +598,6 @@ func _input(event):
 		danda_pivot.rotation_degrees = Vector3(-60, 0, -10)
 		lbl_banner.text = LangUI.tr_txt(lang, "step3_hit")
 		state = State.DHAR_TIPPED
-
 	elif state == State.DHAR_TIPPED:
 		play_sfx(snd_hit)
 		sparkles.position = gilli_node.position
@@ -626,7 +617,6 @@ func _input(event):
 			bounce_count = 0
 			lbl_banner.text = str(combo_hits + 1) + "X " + LangUI.tr_txt(lang, "step3_hit")
 			state = State.STRIKE_FLY
-
 	elif state == State.OUT_PHASE:
 		if lives <= 0:
 			state = State.GAMEOVER
@@ -642,7 +632,6 @@ func _process(delta):
 	if not ring_collected:
 		ring_node.position.x = sin(Time.get_ticks_msec() * 0.0025) * 1.35
 
-	# Oscillating Power Meter when ready for Gucchi flip, Dhar hit, or Air strike
 	if state == State.GUCCHI_READY or state == State.DHAR_READY:
 		power_acc = 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.005)
 		power_bar_fill.size.x = 392.0 * power_acc
@@ -652,7 +641,6 @@ func _process(delta):
 		power_bar_fill.size.x = 392.0 * power_acc
 		power_bar_fill.color = Color.GREEN if power_acc > 0.72 else (Color.YELLOW if power_acc > 0.45 else Color.RED)
 
-	# STEP 1 & 2: GUCCHI FLIP -> FIELDER CATCH -> THROW AT DANDA BEHIND PIT
 	if state == State.GUCCHI_FLY:
 		gilli_vel.y -= 13.5 * dt
 		gilli_node.position += gilli_vel * dt
@@ -661,8 +649,7 @@ func _process(delta):
 		cam.look_at(gilli_node.position + Vector3(0, 0.4, 6.0), Vector3.UP)
 
 		for f in fielders:
-			var d_catch = gilli_node.position.distance_to(f.position + Vector3(0, 1.3, 0))
-			if d_catch < 1.15:
+			if gilli_node.position.distance_to(f.position + Vector3(0, 1.3, 0)) < 1.15:
 				lives -= 1
 				play_sfx(snd_tip)
 				lbl_banner.text = LangUI.tr_txt(lang, "caught_out")
@@ -671,12 +658,10 @@ func _process(delta):
 
 		if gilli_node.position.y <= 0.10:
 			gilli_node.position.y = 0.10
-			# Place Danda horizontally behind the Gucchi pit for Fielder Throw!
 			danda_pivot.position = Vector3(0.0, 0.06, 0.05)
 			danda_pivot.rotation_degrees = Vector3(0, 0, 90)
 			var throw_speed = 16.0 + current_level * 0.5
 			var dir_to_pit = (Vector3(0.0, 0.25, 0.05) - gilli_node.position).normalized()
-			# Slight aim offset so player has fair chance to survive throw
 			var miss_offset = 0.0 if (randi() % 100) < mini(22 + current_level * 2, 45) else (0.55 if randi() % 2 == 0 else -0.55)
 			gilli_vel = Vector3(dir_to_pit.x * throw_speed + miss_offset, 3.8, dir_to_pit.z * throw_speed)
 			lbl_banner.text = LangUI.tr_txt(lang, "step2_throw")
@@ -704,7 +689,6 @@ func _process(delta):
 				lbl_banner.text = LangUI.tr_txt(lang, "throw_missed")
 				state = State.DHAR_READY
 
-	# STEP 3: DHAR TIP & STRIKE + 2 TO 3 GROUND BOUNCES + DANDA MEASUREMENT
 	elif state == State.DHAR_TIPPED:
 		gilli_vel.y -= 13.5 * dt
 		gilli_node.position += gilli_vel * dt
@@ -720,7 +704,6 @@ func _process(delta):
 		gilli_vel.y -= 13.5 * dt
 		gilli_node.position += gilli_vel * dt
 		gilli_node.rotate_x(15.0 * dt)
-
 		var target_cam = Vector3(gilli_node.position.x * 0.35, max(gilli_node.position.y * 0.55 + 2.2, 2.0), gilli_node.position.z - 6.5)
 		cam.position = cam.position.lerp(target_cam, 7.0 * dt)
 		cam.look_at(gilli_node.position + Vector3(0, 0.3, 8.0), Vector3.UP)
@@ -735,7 +718,6 @@ func _process(delta):
 			coins += 50
 			lbl_banner.text = LangUI.tr_txt(lang, "ring_bonus")
 
-		# 2 to 3 Ground Bounces (Tappa on Ground!) before stopping
 		if gilli_node.position.y <= 0.10:
 			gilli_node.position.y = 0.10
 			if bounce_count < 3 and gilli_vel.z > 3.5:
@@ -748,7 +730,6 @@ func _process(delta):
 				gilli_vel.z *= 0.62
 				lbl_banner.text = LangUI.tr_txt(lang, "bouncing") + " (" + str(bounce_count) + ")"
 			else:
-				# Measure Distance in Dandas (1 Danda = ~1.15 meters)
 				measured_dandas = maxi(int(gilli_node.position.z / 1.15), 1)
 				if measured_dandas >= target_dandas:
 					var bonus = 50 if ring_collected else 0
