@@ -12,6 +12,105 @@ static func make_mat(col: Color, rough: float = 0.45, metal: float = 0.05, emiss
 		m.emission_energy_multiplier = 1.4
 	return m
 
+static func create_gucchi_pit(parent: Node3D) -> Node3D:
+	var pit = Node3D.new()
+	parent.add_child(pit)
+
+	# Dark inner rectangular-oval hole
+	var hole = MeshInstance3D.new()
+	var hm = BoxMesh.new()
+	hm.size = Vector3(0.24, 0.04, 0.56)
+	hole.mesh = hm
+	hole.material_override = make_mat(Color(0.22, 0.13, 0.06), 0.95)
+	hole.position = Vector3(0.0, 0.025, 0.45)
+	pit.add_child(hole)
+
+	# Raised mud rim around the rectangular pit
+	var rim_mat = make_mat(Color(0.62, 0.44, 0.25), 0.85)
+	for sx in [-0.15, 0.15]:
+		var side_wall = MeshInstance3D.new()
+		var sm = BoxMesh.new()
+		sm.size = Vector3(0.06, 0.07, 0.62)
+		side_wall.mesh = sm
+		side_wall.material_override = rim_mat
+		side_wall.position = Vector3(sx, 0.04, 0.45)
+		pit.add_child(side_wall)
+
+	for sz in [0.14, 0.76]:
+		var end_wall = MeshInstance3D.new()
+		var em = BoxMesh.new()
+		em.size = Vector3(0.36, 0.07, 0.06)
+		end_wall.mesh = em
+		end_wall.material_override = rim_mat
+		end_wall.position = Vector3(0.0, 0.04, sz)
+		pit.add_child(end_wall)
+
+	return pit
+
+static func create_fielder_3d(parent: Node3D, jersey_col: Color) -> Node3D:
+	var root = Node3D.new()
+	parent.add_child(root)
+
+	var skin_mat = make_mat(Color(0.86, 0.65, 0.48), 0.6)
+	var shirt_mat = make_mat(jersey_col, 0.5)
+	var pant_mat = make_mat(Color(0.14, 0.20, 0.38), 0.7)
+	var cap_mat = make_mat(Color(0.95, 0.80, 0.15), 0.4)
+
+	for sx in [-0.13, 0.13]:
+		var leg = MeshInstance3D.new()
+		var lm = CapsuleMesh.new()
+		lm.radius = 0.08
+		lm.height = 0.82
+		leg.mesh = lm
+		leg.material_override = pant_mat
+		leg.position = Vector3(sx, 0.42, 0.0)
+		leg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		root.add_child(leg)
+
+	var body = MeshInstance3D.new()
+	var bm = CapsuleMesh.new()
+	bm.radius = 0.18
+	bm.height = 0.65
+	body.mesh = bm
+	body.material_override = shirt_mat
+	body.position = Vector3(0.0, 1.12, 0.0)
+	body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	root.add_child(body)
+
+	var head = MeshInstance3D.new()
+	var hm = SphereMesh.new()
+	hm.radius = 0.145
+	hm.height = 0.29
+	head.mesh = hm
+	head.material_override = skin_mat
+	head.position = Vector3(0.0, 1.62, 0.0)
+	head.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	root.add_child(head)
+
+	var cap = MeshInstance3D.new()
+	var cm = CylinderMesh.new()
+	cm.top_radius = 0.15
+	cm.bottom_radius = 0.16
+	cm.height = 0.10
+	cap.mesh = cm
+	cap.material_override = cap_mat
+	cap.position = Vector3(0.0, 1.74, 0.0)
+	root.add_child(cap)
+
+	# Raised catching arms
+	for sx in [-0.24, 0.24]:
+		var arm = MeshInstance3D.new()
+		var am = CapsuleMesh.new()
+		am.radius = 0.055
+		am.height = 0.52
+		arm.mesh = am
+		arm.material_override = skin_mat
+		arm.position = Vector3(sx, 1.38, -0.14)
+		arm.rotation_degrees = Vector3(55, 0, -sx * 45)
+		root.add_child(arm)
+
+	return root
+
 static func create_polished_danda(parent: Node3D) -> Node3D:
 	var pivot = Node3D.new()
 	parent.add_child(pivot)
@@ -27,7 +126,6 @@ static func create_polished_danda(parent: Node3D) -> Node3D:
 	danda.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	pivot.add_child(danda)
 
-	# Golden decorative rings on Danda
 	var ring_mat = make_mat(Color(0.98, 0.80, 0.20), 0.2, 0.8)
 	for y_pos in [0.12, 0.98]:
 		var band = MeshInstance3D.new()

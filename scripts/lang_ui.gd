@@ -14,9 +14,9 @@ static func build_multilang_font() -> FontVariation:
 static func tr_txt(lang: int, key: String) -> String:
 	# 0 = Hindi, 1 = English, 2 = Gujarati
 	var data = {
-		"title": ["गिल्ली-डंडा 3D रॉयल", "GILLI DANDA 3D ROYAL", "ગિલ્લી-દંડા 3D રોયલ"],
-		"play": ["खेल शुरू करें", "PLAY GAME", "રમત શરૂ કરો"],
-		"map": ["लेवल मैप", "LEVEL MAP", "લેવલ મેપ"],
+		"title": ["असली गिल्ली-डंडा 3D", "REAL GILLI-DANDA 3D", "અસલી ગિલ્લી-દંડા 3D"],
+		"play": ["खेल शुरू करें", "PLAY MATCH", "રમત શરૂ કરો"],
+		"map": ["एडवेंचर मैप", "LEVEL MAP", "લેવલ મેપ"],
 		"shop": ["शाही डंडा दुकान", "ROYAL BAT SHOP", "શાહી દંડા દુકાન"],
 		"reset": ["फिर से शुरू करें", "START OVER", "ફરીથી શરૂ કરો"],
 		"exit": ["बाहर निकलें", "EXIT GAME", "બહાર નીકળો"],
@@ -28,20 +28,22 @@ static func tr_txt(lang: int, key: String) -> String:
 		"home": ["होम पर जाएं", "Go Home", "હોમ પર જાઓ"],
 		"resume": ["जारी रखें", "Resume", "ચાલુ રાખો"],
 		"back": ["वापस जाएं", "Back", "પાછા જાઓ"],
-		"map_title": ["एडवेंचर लेवल मैप", "ADVENTURE LEVEL MAP", "એડવેન્ચર લેવલ મેપ"],
+		"map_title": ["गाँव का चैंपियनशिप मैप", "VILLAGE CHAMPIONSHIP MAP", "ગામનો ચેમ્પિયનશિપ મેપ"],
 		"coins": ["सिक्के", "Coins", "સિક્કા"],
-		"best": ["बेस्ट", "Best", "બેસ્ટ"],
+		"best": ["बेस्ट डंडे", "Best Dandas", "બેસ્ટ દંડા"],
 		"level": ["लेवल", "Level", "લેવલ"],
 		"target": ["लक्ष्य", "Target", "લક્ષ્ય"],
 		"lives": ["लाइफ", "Lives", "લાઇફ"],
-		"dist": ["दूरी", "Dist", "અંતર"],
-		"tap_tip": ["टैप करें: गिल्ली उछालें!", "Tap: Flip the Gilli!", "ટેપ કરો: ગિલ્લી ઉછાળો!"],
-		"tap_hit": ["अब ज़ोर से डंडा मारें!", "Now Strike Hard!", "હવે જોરથી દંડો મારો!"],
-		"great_shot": ["शानदार शॉट!", "Super Shot!", "શાનદાર શોટ!"],
-		"ring_bonus": ["सोने की रिंग! +50 सिक्के!", "Golden Ring! +50 Coins!", "સોનાની રિંગ! +50 સિક્કા!"],
-		"short_shot": ["थोड़ा छोटा रह गया! टैप करें", "Too Short! Tap Again", "થોડું ટૂંકું રહ્યું! ટેપ કરો"],
-		"missed": ["गिल्ली छूट गई! टैप करें", "Missed! Tap Again", "ગિલ્લી ચૂકી ગયા! ટેપ કરો"],
-		"win_title": ["शाबाश! लेवल जीत लिया!", "LEVEL COMPLETE!", "શાબાશ! લેવલ જીતી લીધું!"],
+		"danda_unit": ["डंडे", "Dandas", "દંડા"],
+		"step1_gucchi": ["चरण 1: गुच्ची से गिल्ली उछालें!", "Step 1: Flip Gilli from Pit!", "તબક્કો 1: ખાડામાંથી ગિલ્લી ઉછાળો!"],
+		"step2_throw": ["फील्डर डंडे पर थ्रो मार रहा है!", "Fielder Throwing at Danda!", "ફિલ્ડર દંડા પર થ્રો મારે છે!"],
+		"throw_missed": ["थ्रो चूक गया! अब धार पर मारो!", "Throw Missed! Strike the Tip!", "થ્રો ચૂકી ગયો! હવે ધાર પર મારો!"],
+		"step3_tip": ["चरण 2: गिल्ली की धार पर मारें!", "Step 2: Hit Gilli Sharp Tip!", "તબક્કો 2: ગિલ્લીની ધાર પર મારો!"],
+		"step3_hit": ["अब हवा में ज़ोरदार शॉट मारें!", "Now Smash It Far!", "હવે હવામાં જોરદાર શોટ મારો!"],
+		"caught_out": ["कैच आउट! विपक्षी टीम ने पकड़ लिया!", "CAUGHT OUT! Fielder Caught It!", "કેચ આઉટ! સામેની ટીમે પકડી લીધી!"],
+		"throw_out": ["डंडे पर थ्रो लग गया! आउट!", "HIT THE DANDA! You're Out!", "દંડા પર થ્રો વાગી ગયો! આઉટ!"],
+		"bouncing": ["गिल्ली ज़मीन पर टप्पे खा रही है...", "Gilli Bouncing on Ground...", "ગિલ્લી જમીન પર ટપ્પા ખાય છે..."],
+		"win_title": ["शाबाश! बाज़ी जीत ली!", "MATCH WON!", "શાબાશ! બાજી જીતી લીધી!"],
 		"next_lvl": ["अगला लेवल खेलें", "NEXT LEVEL", "આગળનું લેવલ રમો"],
 		"game_over": ["गेम ओवर!", "GAME OVER!", "ગેમ ઓવર!"],
 		"retry": ["फिर से खेलें", "PLAY AGAIN", "ફરીથી રમો"],
@@ -53,7 +55,7 @@ static func tr_txt(lang: int, key: String) -> String:
 		return data[key][lang]
 	return key
 
-static func make_pill_button(tex_path: String, font: Font, txt: String, pos: Vector2, sz: Vector2, fsize: int = 28) -> Button:
+static func make_pill_button(tex_path: String, font: Font, txt: String, pos: Vector2, sz: Vector2, fsize: int = 26) -> Button:
 	var btn = Button.new()
 	btn.text = txt
 	btn.position = pos
@@ -61,7 +63,7 @@ static func make_pill_button(tex_path: String, font: Font, txt: String, pos: Vec
 	btn.add_theme_font_override("font", font)
 	btn.add_theme_font_size_override("font_size", fsize)
 	btn.add_theme_color_override("font_color", Color.WHITE)
-	btn.add_theme_color_override("font_outline_color", Color(0.05, 0.08, 0.15, 0.85))
+	btn.add_theme_color_override("font_outline_color", Color(0.04, 0.06, 0.12, 0.90))
 	btn.add_theme_constant_override("outline_size", 4)
 
 	var sb = StyleBoxTexture.new()

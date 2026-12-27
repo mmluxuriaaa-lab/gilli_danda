@@ -1,11 +1,11 @@
 extends Node3D
 
 enum Screen { HOME, MAP, SHOP, PLAY }
-enum State { READY, TIPPED, FLYING, MISS, WIN, GAMEOVER }
+enum State { GUCCHI_READY, GUCCHI_FLY, THROW_PHASE, DHAR_READY, DHAR_TIPPED, STRIKE_FLY, OUT_PHASE, WIN, GAMEOVER }
 
 var screen: Screen = Screen.HOME
-var state: State = State.READY
-var lang: int = 0 # 0=Hindi, 1=English, 2=Gujarati
+var state: State = State.GUCCHI_READY
+var lang: int = 0
 var paused: bool = false
 
 var music_on: bool = true
@@ -18,16 +18,16 @@ var owned_bats = [true, false, false]
 var selected_bat: int = 0
 
 var lives: int = 3
-var score: int = 0
-var best_score: int = 0
-var target_meters: int = 60
-var last_dist: int = 0
+var best_dandas: int = 0
+var target_dandas: int = 25
+var measured_dandas: int = 0
 var power_acc: float = 0.0
 var combo_hits: int = 0
-var map_scroll: ScrollContainer
+var bounce_count: int = 0
 
 var gilli_node: Node3D
 var danda_pivot: Node3D
+var gucchi_pit: Node3D
 var gilli_vel: Vector3 = Vector3.ZERO
 var ring_node: MeshInstance3D
 var ring_collected: bool = false
@@ -35,6 +35,7 @@ var target_gate: Node3D
 var sparkles: CPUParticles3D
 var cam: Camera3D
 var ui_font: FontVariation
+var fielders: Array = []
 
 var snd_bg: AudioStreamPlayer
 var snd_tip: AudioStreamPlayer
@@ -49,6 +50,7 @@ var hud_panel: Control
 var setting_modal: Control
 var win_card: Control
 var over_card: Control
+var map_scroll: ScrollContainer
 
 var lbl_title: Label
 var lbl_home_stats: Label
@@ -202,13 +204,6 @@ func setup_3d_objects():
 				lf.position = Vector3(x, 2.5 + tier * 0.95, z)
 				lf.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 				add_child(lf)
-			var post = MeshInstance3D.new()
-			var fbm = BoxMesh.new()
-			fbm.size = Vector3(0.14, 0.85, 0.14)
-			post.mesh = fbm
-			post.material_override = trunk_mat
-			post.position = Vector3(side * 2.25, 0.42, z)
-			add_child(post)
 
 	var hut_wall = WorldBuilder.make_mat(Color(0.92, 0.85, 0.72), 0.8)
 	var hut_roof = WorldBuilder.make_mat(Color(0.78, 0.28, 0.16), 0.7)
@@ -232,6 +227,8 @@ func setup_3d_objects():
 		roof.position = Vector3(hx, 3.2, hz)
 		add_child(roof)
 
+	gucchi_pit = WorldBuilder.create_gucchi_pit(self)
+
 	target_gate = Node3D.new()
 	add_child(target_gate)
 	var flag_mat = WorldBuilder.make_mat(Color(0.95, 0.25, 0.20), 0.3, 0.2, Color(0.5, 0.08, 0.05))
@@ -254,9 +251,6 @@ func setup_3d_objects():
 	target_gate.add_child(banner)
 
 	danda_pivot = WorldBuilder.create_polished_danda(self)
-	danda_pivot.position = Vector3(-0.35, 0.15, 0.4)
-	danda_pivot.rotation_degrees = Vector3(-25, 0, -18)
-
 	gilli_node = WorldBuilder.create_polished_gilli(self)
 	sparkles = WorldBuilder.create_golden_sparkles(self)
 
@@ -269,134 +263,6 @@ func setup_3d_objects():
 	ring_node.rotation_degrees = Vector3(90, 0, 0)
 	add_child(ring_node)
 
-func make_lbl(pos: Vector2, sz: int, col: Color = Color.WHITE) -> Label:
-	var l = Label.new()
-	l.position = pos
-	l.add_theme_font_override("font", ui_font)
-	l.add_theme_font_size_override("font_size", sz)
-	l.add_theme_color_override("font_color", col)
-	return l
-
-func build_luxury_ui():
-	var layer = CanvasLayer.new()
-	add_child(layer)
-	ui_root = Control.new()
-	ui_root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	ui_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	layer.add_child(ui_root)
-
-	var glass_sb = StyleBoxFlat.new()
-	glass_sb.bg_color = Color(0.05, 0.11, 0.24, 0.88)
-	glass_sb.corner_radius_top_left = 32
-	glass_sb.corner_radius_top_right = 32
-	glass_sb.corner_radius_bottom_left = 32
-	glass_sb.corner_radius_bottom_right = 32
-	glass_sb.border_width_left = 2
-	glass_sb.border_width_top = 2
-	glass_sb.border_width_right = 2
-	glass_sb.border_width_bottom = 5
-	glass_sb.border_color = Color.GOLD
-
-	# 1. LUXURY HOME PANEL
-	home_panel = Control.new()
-	home_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
-	ui_root.add_child(home_panel)
-
-	# Top Language Switcher Pill
-	btn_lang_home = LangUI.make_pill_button("res://assets/ui/pill_amber.png", ui_font, "भाषा: हिन्दी", Vector2(210, 35), Vector2(300, 68), 24)
-	btn_lang_home.pressed.connect(on_cycle_lang)
-	home_panel.add_child(btn_lang_home)
-
-	var title_box = Panel.new()
-	title_box.position = Vector2(45, 130)
-	title_box.size = Vector2(630, 190)
-	title_box.add_theme_stylebox_override("panel", glass_sb)
-	home_panel.add_child(title_box)
-
-	lbl_title = make_lbl(Vector2(65, 28), 44, Color.GOLD)
-	title_box.add_child(lbl_title)
-	lbl_home_stats = make_lbl(Vector2(115, 115), 28, Color.WHITE)
-	title_box.add_child(lbl_home_stats)
-
-	btn_play = LangUI.make_pill_button("res://assets/ui/pill_emerald.png", ui_font, "", Vector2(85, 520), Vector2(550, 96), 30)
-	btn_play.pressed.connect(on_play_pressed)
-	home_panel.add_child(btn_play)
-
-	btn_map = LangUI.make_pill_button("res://assets/ui/pill_sapphire.png", ui_font, "", Vector2(85, 645), Vector2(550, 96), 30)
-	btn_map.pressed.connect(on_map_pressed)
-	home_panel.add_child(btn_map)
-
-	btn_shop = LangUI.make_pill_button("res://assets/ui/pill_royal.png", ui_font, "", Vector2(85, 770), Vector2(550, 96), 30)
-	btn_shop.pressed.connect(on_shop_pressed)
-	home_panel.add_child(btn_shop)
-
-	btn_reset = LangUI.make_pill_button("res://assets/ui/pill_amber.png", ui_font, "", Vector2(85, 895), Vector2(550, 96), 30)
-	btn_reset.pressed.connect(on_reset_pressed)
-	home_panel.add_child(btn_reset)
-
-	btn_exit = LangUI.make_pill_button("res://assets/ui/pill_ruby.png", ui_font, "", Vector2(85, 1020), Vector2(550, 96), 30)
-	btn_exit.pressed.connect(on_exit_pressed)
-	home_panel.add_child(btn_exit)
-
-	# 2. CANDY CRUSH JEWEL ORB ADVENTURE MAP
-	map_panel = Control.new()
-	map_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
-	ui_root.add_child(map_panel)
-
-	var map_bg = TextureRect.new()
-	map_bg.texture = load("res://assets/ui/map_bg.png")
-	map_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	map_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	map_panel.add_child(map_bg)
-
-	lbl_map_title = make_lbl(Vector2(210, 42), 36, Color.GOLD)
-	map_panel.add_child(lbl_map_title)
-
-	btn_map_back = LangUI.make_pill_button("res://assets/ui/pill_ruby.png", ui_font, "", Vector2(24, 32), Vector2(165, 68), 24)
-	btn_map_back.pressed.connect(on_home_pressed)
-	map_panel.add_child(btn_map_back)
-
-	map_scroll = ScrollContainer.new()
-	var scroll = map_scroll
-	scroll.position = Vector2(0, 115)
-	scroll.size = Vector2(720, 1485)
-	map_panel.add_child(scroll)
-
-	var map_content = Control.new()
-	map_content.custom_minimum_size = Vector2(720, 10650)
-	scroll.add_child(map_content)
-
-	var path_line = Line2D.new()
-	path_line.width = 16.0
-	path_line.default_color = Color(1.0, 0.84, 0.35, 0.85)
-	path_line.begin_cap_mode = Line2D.LINE_CAP_ROUND
-	path_line.end_cap_mode = Line2D.LINE_CAP_ROUND
-	map_content.add_child(path_line)
-
-	map_orbs.clear()
-	for lvl in range(1, 101):
-		var row = float(lvl - 1)
-		var center = Vector2(360.0 + sin(row * 0.92) * 195.0, 10520.0 - row * 105.0)
-		path_line.add_point(center)
-
-		var orb = TextureButton.new()
-		orb.texture_normal = load("res://assets/ui/orb_open.png")
-		orb.texture_disabled = load("res://assets/ui/orb_lock.png")
-		orb.ignore_texture_size = true
-		orb.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
-		orb.size = Vector2(96, 96)
-		orb.position = center - Vector2(48, 48)
-		orb.pressed.connect(on_lvl_btn.bind(lvl))
-		map_content.add_child(orb)
-
-		var num_lbl = make_lbl(Vector2(0, 24), 28, Color.WHITE)
-		num_lbl.size = Vector2(96, 50)
-		num_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		num_lbl.text = str(lvl)
-		orb.add_child(num_lbl)
-		map_orbs.append(orb)
-
-	# 3. ROYAL BAT SHOP
 	shop_panel = Control.new()
 	shop_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
 	ui_root.add_child(shop_panel)
@@ -422,7 +288,6 @@ func build_luxury_ui():
 	btn_shop_back.pressed.connect(on_home_pressed)
 	shop_panel.add_child(btn_shop_back)
 
-	# 4. CLEAN IN-GAME HUD (With ONLY 'Setting' button on top-right)
 	hud_panel = Control.new()
 	hud_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
 	hud_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -444,13 +309,12 @@ func build_luxury_ui():
 	lbl_hud_info = make_lbl(Vector2(26, 94), 24, Color.LIGHT_GREEN)
 	top_bar.add_child(lbl_hud_info)
 
-	# ONLY 'Setting' button on top-right
 	btn_hud_setting = LangUI.make_pill_button("res://assets/ui/pill_amber.png", ui_font, "Setting", Vector2(490, 32), Vector2(170, 74), 26)
 	btn_hud_setting.pressed.connect(on_open_setting)
 	top_bar.add_child(btn_hud_setting)
 
-	lbl_banner = make_lbl(Vector2(45, 195), 32, Color.YELLOW)
-	lbl_banner.size = Vector2(630, 55)
+	lbl_banner = make_lbl(Vector2(30, 195), 30, Color.YELLOW)
+	lbl_banner.size = Vector2(660, 55)
 	lbl_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hud_panel.add_child(lbl_banner)
 
@@ -468,7 +332,6 @@ func build_luxury_ui():
 	power_bar_fill.size = Vector2(10, 22)
 	hud_panel.add_child(power_bar_fill)
 
-	# 5. LUXURY SETTING POPUP MODAL (Music, Sound, Language, Home, Resume)
 	setting_modal = Control.new()
 	setting_modal.set_anchors_preset(Control.PRESET_FULL_RECT)
 	setting_modal.visible = false
@@ -509,7 +372,6 @@ func build_luxury_ui():
 	btn_set_resume.pressed.connect(on_close_setting)
 	set_card.add_child(btn_set_resume)
 
-	# 6. WIN & GAME OVER CARDS
 	win_card = Panel.new()
 	win_card.position = Vector2(60, 420)
 	win_card.size = Vector2(600, 460)
@@ -568,6 +430,7 @@ func on_toggle_sfx():
 
 func on_play_pressed():
 	play_sfx(snd_tip)
+	lives = 3
 	start_level(current_level)
 
 func on_map_pressed():
@@ -581,7 +444,6 @@ func on_shop_pressed():
 func on_reset_pressed():
 	unlocked_level = 1
 	current_level = 1
-	score = 0
 	lives = 3
 	play_sfx(snd_tip)
 	start_level(1)
@@ -597,8 +459,8 @@ func on_home_pressed():
 
 func on_lvl_btn(lvl: int):
 	if lvl <= unlocked_level:
-		lives = 3
 		play_sfx(snd_tip)
+		lives = 3
 		start_level(lvl)
 
 func on_shop_buy(idx: int, price: int):
@@ -614,15 +476,14 @@ func on_shop_buy(idx: int, price: int):
 
 func on_next_lvl_pressed():
 	current_level += 1
-	lives = 3
 	if current_level > unlocked_level:
 		unlocked_level = current_level
+	lives = 3
 	play_sfx(snd_tip)
 	start_level(current_level)
 
 func on_retry_pressed():
 	lives = 3
-	score = 0
 	play_sfx(snd_tip)
 	start_level(current_level)
 
@@ -640,6 +501,7 @@ func switch_screen(s: Screen):
 	if s == Screen.MAP and map_scroll:
 		map_scroll.set_deferred("scroll_vertical", 9500)
 	if s != Screen.PLAY:
+		ring_node.visible = false
 		cam.position = Vector3(1.15, 2.1, -3.8)
 		cam.look_at(Vector3(0.0, 1.0, 10.0), Vector3.UP)
 
@@ -649,7 +511,7 @@ func refresh_ui_texts():
 	btn_set_lang.text = lang_names[lang]
 
 	lbl_title.text = LangUI.tr_txt(lang, "title")
-	lbl_home_stats.text = LangUI.tr_txt(lang, "coins") + ": " + str(coins) + "  |  " + LangUI.tr_txt(lang, "best") + ": " + str(best_score)
+	lbl_home_stats.text = LangUI.tr_txt(lang, "coins") + ": " + str(coins) + "  |  " + LangUI.tr_txt(lang, "best") + ": " + str(best_dandas)
 	btn_play.text = LangUI.tr_txt(lang, "play")
 	btn_map.text = LangUI.tr_txt(lang, "map")
 	btn_shop.text = LangUI.tr_txt(lang, "shop")
@@ -686,23 +548,36 @@ func refresh_ui_texts():
 
 func start_level(lvl: int):
 	current_level = lvl
-	state = State.READY
+	state = State.GUCCHI_READY
 	combo_hits = 0
-	target_meters = 55 + current_level * 12
-	target_gate.position = Vector3(0, 0, float(target_meters))
+	bounce_count = 0
+	target_dandas = 25 + current_level * 8
+	target_gate.position = Vector3(0, 0, float(target_dandas) * 1.15)
 
-	gilli_node.position = Vector3(0.0, 0.12, 0.55)
+	gilli_node.position = Vector3(0.0, 0.08, 0.45)
 	gilli_node.rotation = Vector3.ZERO
 	gilli_vel = Vector3.ZERO
 
-	danda_pivot.position = Vector3(-0.35, 0.15, 0.4)
-	danda_pivot.rotation_degrees = Vector3(-25, 0, -18)
+	danda_pivot.position = Vector3(0.0, 0.06, 0.35)
+	danda_pivot.rotation_degrees = Vector3(72, 0, 0)
 
 	ring_collected = false
 	ring_node.visible = true
-	ring_node.position = Vector3(0.0, 3.0, float(target_meters) * 0.55)
+	ring_node.position = Vector3(0.0, 2.8, float(target_dandas) * 0.65)
 
-	lbl_banner.text = LangUI.tr_txt(lang, "tap_tip")
+	for f in fielders:
+		f.queue_free()
+	fielders.clear()
+
+	var f_count = mini(1 + current_level / 3, 3)
+	for i in range(f_count):
+		var f_node = WorldBuilder.create_fielder_3d(self, Color(0.88, 0.22, 0.25))
+		var lane = -1.25 if i % 2 == 0 else 1.25
+		var fz = 11.0 + i * 7.5
+		f_node.position = Vector3(lane, 0.0, fz)
+		fielders.append(f_node)
+
+	lbl_banner.text = LangUI.tr_txt(lang, "step1_gucchi")
 	switch_screen(Screen.PLAY)
 
 func _input(event):
@@ -712,24 +587,47 @@ func _input(event):
 	if not is_tap or event.position.y < 180.0:
 		return
 
-	if state == State.READY:
-		play_sfx(snd_tip)
-		gilli_vel = Vector3(0.0, 7.6, 0.12)
-		danda_pivot.rotation_degrees = Vector3(-65, 0, -10)
-		lbl_banner.text = LangUI.tr_txt(lang, "tap_hit")
-		state = State.TIPPED
-	elif state == State.TIPPED:
+	if state == State.GUCCHI_READY:
 		play_sfx(snd_hit)
 		sparkles.position = gilli_node.position
 		sparkles.restart()
 		sparkles.emitting = true
-		var bat_mult = 1.0 + selected_bat * 0.25
-		var aim_x = clamp((event.position.x - 360.0) / 360.0, -0.5, 0.5) * 2.2
-		gilli_vel = Vector3(aim_x, (9.8 * power_acc + 4.5) * bat_mult, (25.0 * power_acc + 12.0) * bat_mult)
-		danda_pivot.rotation_degrees = Vector3(65, 25, 15)
-		lbl_banner.text = LangUI.tr_txt(lang, "great_shot")
-		state = State.FLYING
-	elif state == State.MISS:
+		danda_pivot.rotation_degrees = Vector3(-45, 0, 0)
+		var aim_x = clamp((event.position.x - 360.0) / 360.0, -0.6, 0.6) * 2.5
+		gilli_vel = Vector3(aim_x, 6.2, 13.5 + power_acc * 6.0)
+		state = State.GUCCHI_FLY
+
+	elif state == State.DHAR_READY:
+		play_sfx(snd_tip)
+		sparkles.position = gilli_node.position
+		sparkles.restart()
+		sparkles.emitting = true
+		gilli_vel = Vector3(0.0, 7.8, 0.05)
+		danda_pivot.rotation_degrees = Vector3(-60, 0, -10)
+		lbl_banner.text = LangUI.tr_txt(lang, "step3_hit")
+		state = State.DHAR_TIPPED
+
+	elif state == State.DHAR_TIPPED:
+		play_sfx(snd_hit)
+		sparkles.position = gilli_node.position
+		sparkles.restart()
+		sparkles.emitting = true
+		if combo_hits < 2 and event.position.x < 360.0:
+			combo_hits += 1
+			gilli_vel = Vector3(0.0, 7.0, 0.05)
+			danda_pivot.rotation_degrees = Vector3(-50, 15, -10)
+			lbl_banner.text = str(combo_hits + 1) + "X TAPPA!"
+		else:
+			var combo_mult = 1.0 + (combo_hits * 0.25)
+			var bat_mult = (1.0 + selected_bat * 0.25) * combo_mult
+			var aim_x = clamp((event.position.x - 360.0) / 360.0, -0.5, 0.5) * 2.0
+			gilli_vel = Vector3(aim_x, (8.8 * power_acc + 4.2) * bat_mult, (22.0 * power_acc + 11.0) * bat_mult)
+			danda_pivot.rotation_degrees = Vector3(65, 25, 15)
+			bounce_count = 0
+			lbl_banner.text = str(combo_hits + 1) + "X " + LangUI.tr_txt(lang, "step3_hit")
+			state = State.STRIKE_FLY
+
+	elif state == State.OUT_PHASE:
 		if lives <= 0:
 			state = State.GAMEOVER
 			over_card.visible = true
@@ -744,67 +642,130 @@ func _process(delta):
 	if not ring_collected:
 		ring_node.position.x = sin(Time.get_ticks_msec() * 0.0025) * 1.35
 
-	if state == State.TIPPED:
+	# Oscillating Power Meter when ready for Gucchi flip, Dhar hit, or Air strike
+	if state == State.GUCCHI_READY or state == State.DHAR_READY:
+		power_acc = 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.005)
+		power_bar_fill.size.x = 392.0 * power_acc
+		power_bar_fill.color = Color.GREEN if power_acc > 0.72 else (Color.YELLOW if power_acc > 0.45 else Color.RED)
+	elif state == State.DHAR_TIPPED:
 		power_acc = clamp(1.0 - abs(gilli_node.position.y - 2.3) / 2.3, 0.25, 1.0)
 		power_bar_fill.size.x = 392.0 * power_acc
 		power_bar_fill.color = Color.GREEN if power_acc > 0.72 else (Color.YELLOW if power_acc > 0.45 else Color.RED)
 
-	if state == State.TIPPED or state == State.FLYING:
+	# STEP 1 & 2: GUCCHI FLIP -> FIELDER CATCH -> THROW AT DANDA BEHIND PIT
+	if state == State.GUCCHI_FLY:
+		gilli_vel.y -= 13.5 * dt
+		gilli_node.position += gilli_vel * dt
+		gilli_node.rotate_x(12.0 * dt)
+		cam.position = cam.position.lerp(Vector3(0.8, 2.4, gilli_node.position.z - 5.5), 7.0 * dt)
+		cam.look_at(gilli_node.position + Vector3(0, 0.4, 6.0), Vector3.UP)
+
+		for f in fielders:
+			var d_catch = gilli_node.position.distance_to(f.position + Vector3(0, 1.3, 0))
+			if d_catch < 1.15:
+				lives -= 1
+				play_sfx(snd_tip)
+				lbl_banner.text = LangUI.tr_txt(lang, "caught_out")
+				state = State.OUT_PHASE
+				return
+
+		if gilli_node.position.y <= 0.10:
+			gilli_node.position.y = 0.10
+			# Place Danda horizontally behind the Gucchi pit for Fielder Throw!
+			danda_pivot.position = Vector3(0.0, 0.06, 0.05)
+			danda_pivot.rotation_degrees = Vector3(0, 0, 90)
+			var throw_speed = 16.0 + current_level * 0.5
+			var dir_to_pit = (Vector3(0.0, 0.25, 0.05) - gilli_node.position).normalized()
+			# Slight aim offset so player has fair chance to survive throw
+			var miss_offset = 0.0 if (randi() % 100) < mini(22 + current_level * 2, 45) else (0.55 if randi() % 2 == 0 else -0.55)
+			gilli_vel = Vector3(dir_to_pit.x * throw_speed + miss_offset, 3.8, dir_to_pit.z * throw_speed)
+			lbl_banner.text = LangUI.tr_txt(lang, "step2_throw")
+			state = State.THROW_PHASE
+
+	elif state == State.THROW_PHASE:
+		gilli_vel.y -= 9.8 * dt
+		gilli_node.position += gilli_vel * dt
+		gilli_node.rotate_y(16.0 * dt)
+		cam.position = cam.position.lerp(Vector3(1.1, 2.2, -3.6), 8.0 * dt)
+		cam.look_at(Vector3(0.0, 0.5, 1.5), Vector3.UP)
+
+		if gilli_node.position.z <= 0.25:
+			if abs(gilli_node.position.x) < 0.38:
+				lives -= 1
+				play_sfx(snd_hit)
+				lbl_banner.text = LangUI.tr_txt(lang, "throw_out")
+				state = State.OUT_PHASE
+			else:
+				play_sfx(snd_win)
+				gilli_node.position = Vector3(0.0, 0.10, 0.85)
+				gilli_node.rotation = Vector3.ZERO
+				danda_pivot.position = Vector3(-0.35, 0.15, 0.65)
+				danda_pivot.rotation_degrees = Vector3(-25, 0, -18)
+				lbl_banner.text = LangUI.tr_txt(lang, "throw_missed")
+				state = State.DHAR_READY
+
+	# STEP 3: DHAR TIP & STRIKE + 2 TO 3 GROUND BOUNCES + DANDA MEASUREMENT
+	elif state == State.DHAR_TIPPED:
 		gilli_vel.y -= 13.5 * dt
 		gilli_node.position += gilli_vel * dt
 		gilli_node.rotate_x(14.0 * dt)
+		if gilli_node.position.y <= 0.10:
+			gilli_node.position.y = 0.10
+			lives -= 1
+			play_sfx(snd_tip)
+			lbl_banner.text = LangUI.tr_txt(lang, "missed")
+			state = State.OUT_PHASE
 
-		if state == State.FLYING:
-			var target_cam = Vector3(gilli_node.position.x * 0.35, max(gilli_node.position.y * 0.55 + 2.2, 2.0), gilli_node.position.z - 6.5)
-			cam.position = cam.position.lerp(target_cam, 7.0 * dt)
-			cam.look_at(gilli_node.position + Vector3(0, 0.3, 8.0), Vector3.UP)
+	elif state == State.STRIKE_FLY:
+		gilli_vel.y -= 13.5 * dt
+		gilli_node.position += gilli_vel * dt
+		gilli_node.rotate_x(15.0 * dt)
 
-			if not ring_collected and gilli_node.position.distance_to(ring_node.position) < 1.8:
-				ring_collected = true
-				ring_node.visible = false
-				sparkles.position = ring_node.position
+		var target_cam = Vector3(gilli_node.position.x * 0.35, max(gilli_node.position.y * 0.55 + 2.2, 2.0), gilli_node.position.z - 6.5)
+		cam.position = cam.position.lerp(target_cam, 7.0 * dt)
+		cam.look_at(gilli_node.position + Vector3(0, 0.3, 8.0), Vector3.UP)
+
+		if not ring_collected and gilli_node.position.distance_to(ring_node.position) < 1.8:
+			ring_collected = true
+			ring_node.visible = false
+			sparkles.position = ring_node.position
+			sparkles.restart()
+			sparkles.emitting = true
+			play_sfx(snd_win)
+			coins += 50
+			lbl_banner.text = LangUI.tr_txt(lang, "ring_bonus")
+
+		# 2 to 3 Ground Bounces (Tappa on Ground!) before stopping
+		if gilli_node.position.y <= 0.10:
+			gilli_node.position.y = 0.10
+			if bounce_count < 3 and gilli_vel.z > 3.5:
+				bounce_count += 1
+				play_sfx(snd_tip)
+				sparkles.position = gilli_node.position
 				sparkles.restart()
 				sparkles.emitting = true
-				play_sfx(snd_win)
-				coins += 50
-				score += 100
-				lbl_banner.text = LangUI.tr_txt(lang, "ring_bonus")
-
-		if gilli_node.position.y <= 0.12:
-			gilli_node.position.y = 0.12
-			if state == State.FLYING:
-				last_dist = maxi(int(gilli_node.position.z), 1)
-				if last_dist >= target_meters:
-					var bonus = 100 if ring_collected else 0
-					score += last_dist + current_level * 25 + bonus
-					coins += 40 + current_level * 5
-					if score > best_score:
-						best_score = score
+				gilli_vel.y = abs(gilli_vel.y) * 0.48
+				gilli_vel.z *= 0.62
+				lbl_banner.text = LangUI.tr_txt(lang, "bouncing") + " (" + str(bounce_count) + ")"
+			else:
+				# Measure Distance in Dandas (1 Danda = ~1.15 meters)
+				measured_dandas = maxi(int(gilli_node.position.z / 1.15), 1)
+				if measured_dandas >= target_dandas:
+					var bonus = 50 if ring_collected else 0
+					coins += 40 + current_level * 5 + bonus
+					if measured_dandas > best_dandas:
+						best_dandas = measured_dandas
 					play_sfx(snd_win)
-					lbl_win_details.text = LangUI.tr_txt(lang, "dist") + ": " + str(last_dist) + "m   |   " + LangUI.tr_txt(lang, "coins") + ": " + str(coins)
+					lbl_win_details.text = LangUI.tr_txt(lang, "best") + ": " + str(measured_dandas) + " " + LangUI.tr_txt(lang, "danda_unit") + "  |  " + LangUI.tr_txt(lang, "coins") + ": " + str(coins)
 					win_card.visible = true
 					state = State.WIN
 				else:
 					lives -= 1
 					play_sfx(snd_tip)
-					if lives <= 0:
-						lives = 0
-						state = State.GAMEOVER
-						over_card.visible = true
-					else:
-						lbl_banner.text = LangUI.tr_txt(lang, "short_shot")
-						state = State.MISS
-			else:
-				lives -= 1
-				play_sfx(snd_tip)
-				if lives <= 0:
-					lives = 0
-					state = State.GAMEOVER
-					over_card.visible = true
-				else:
-					lbl_banner.text = LangUI.tr_txt(lang, "missed")
-					state = State.MISS
+					lbl_banner.text = str(measured_dandas) + " " + LangUI.tr_txt(lang, "danda_unit") + " - " + LangUI.tr_txt(lang, "short_shot")
+					state = State.OUT_PHASE
 
+	var cur_dandas = maxi(int(gilli_node.position.z / 1.15), 0)
 	lbl_hud_lvl.text = LangUI.tr_txt(lang, "level") + ": " + str(current_level) + "  |  " + LangUI.tr_txt(lang, "coins") + ": " + str(coins)
-	lbl_hud_target.text = LangUI.tr_txt(lang, "target") + ": " + str(target_meters) + "m"
-	lbl_hud_info.text = LangUI.tr_txt(lang, "lives") + ": " + str(lives) + "  |  " + LangUI.tr_txt(lang, "dist") + ": " + str(maxi(int(gilli_node.position.z), 0)) + "m"
+	lbl_hud_target.text = LangUI.tr_txt(lang, "target") + ": " + str(target_dandas) + " " + LangUI.tr_txt(lang, "danda_unit")
+	lbl_hud_info.text = LangUI.tr_txt(lang, "lives") + ": " + str(lives) + "  |  " + str(cur_dandas) + " " + LangUI.tr_txt(lang, "danda_unit")
