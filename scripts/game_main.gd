@@ -168,7 +168,9 @@ func setup_3d_objects():
 
 	var nature_scenes: Array = []
 	var model_paths: Array = []
-	collect_3d_models("res://assets/models3d", model_paths)
+	model_paths = [
+
+	]
 	for mp in model_paths:
 		var res = load(mp)
 		if res is PackedScene:
