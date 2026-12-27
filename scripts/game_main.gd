@@ -20,6 +20,14 @@ var selected_bat: int = 0
 var lives: int = 4
 var team_score: int = 0
 var innings: int = 1
+var player_bats_first: bool = true
+var opp_wickets: int = 4
+var toss_card: Panel
+var lbl_toss_res: Label
+var btn_heads: Button
+var btn_tails: Button
+var btn_bat_first: Button
+var btn_field_first: Button
 var innings_card: Panel
 var lbl_innings_txt: Label
 var opp_score: int = 35
@@ -572,6 +580,41 @@ func build_luxury_ui():
 	b_chase.pressed.connect(on_start_chase_pressed)
 	innings_card.add_child(b_chase)
 
+	toss_card = Panel.new()
+	toss_card.position = Vector2(55, 380)
+	toss_card.size = Vector2(610, 480)
+	toss_card.add_theme_stylebox_override("panel", glass_sb)
+	toss_card.visible = false
+	ui_root.add_child(toss_card)
+
+	var t_head = make_lbl(Vector2(165, 30), 38, Color.GOLD)
+	t_head.text = "मैच टॉस (TOSS)"
+	toss_card.add_child(t_head)
+
+	lbl_toss_res = make_lbl(Vector2(55, 115), 28, Color.WHITE)
+	lbl_toss_res.size = Vector2(500, 90)
+	lbl_toss_res.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl_toss_res.text = "सिक्का उछालें: हेड या टेल चुनें!"
+	toss_card.add_child(lbl_toss_res)
+
+	btn_heads = LangUI.make_pill_button("res://assets/ui/pill_amber.png", ui_font, "हेड (HEADS)", Vector2(45, 240), Vector2(245, 92), 26)
+	btn_heads.pressed.connect(on_toss_pick.bind(0))
+	toss_card.add_child(btn_heads)
+
+	btn_tails = LangUI.make_pill_button("res://assets/ui/pill_sapphire.png", ui_font, "टेल (TAILS)", Vector2(320, 240), Vector2(245, 92), 26)
+	btn_tails.pressed.connect(on_toss_pick.bind(1))
+	toss_card.add_child(btn_tails)
+
+	btn_bat_first = LangUI.make_pill_button("res://assets/ui/pill_emerald.png", ui_font, "पहले बैटिंग करें", Vector2(45, 355), Vector2(245, 92), 24)
+	btn_bat_first.visible = false
+	btn_bat_first.pressed.connect(on_choose_innings.bind(true))
+	toss_card.add_child(btn_bat_first)
+
+	btn_field_first = LangUI.make_pill_button("res://assets/ui/pill_royal.png", ui_font, "पहले फील्डिंग करें", Vector2(320, 355), Vector2(245, 92), 24)
+	btn_field_first.visible = false
+	btn_field_first.pressed.connect(on_choose_innings.bind(false))
+	toss_card.add_child(btn_field_first)
+
 func on_cycle_lang():
 	lang = (lang + 1) % 3
 	play_sfx(snd_tip)
@@ -604,7 +647,7 @@ func on_play_pressed():
 	lives = 4
 	team_score = 0
 	current_level = unlocked_level
-	start_level(current_level)
+	setup_round_positions()
 
 func on_map_pressed():
 	play_sfx(snd_tip)
@@ -654,13 +697,13 @@ func on_next_lvl_pressed():
 		unlocked_level = current_level
 	lives = 4
 	play_sfx(snd_tip)
-	start_level(current_level)
+	setup_round_positions()
 
 func on_retry_pressed():
 	lives = 4
 	team_score = 0
 	play_sfx(snd_tip)
-	start_level(current_level)
+	setup_round_positions()
 
 func switch_screen(s: Screen):
 	screen = s
@@ -725,19 +768,69 @@ func refresh_ui_texts():
 	btn_retry.text = LangUI.tr_txt(lang, "retry")
 
 
+
+func on_toss_pick(pick: int):
+	play_sfx(snd_tip)
+	btn_heads.visible = false
+	btn_tails.visible = false
+	var coin_side = randi() % 2
+	if pick == coin_side:
+		lbl_toss_res.text = "आप टॉस जीत गए!\nपहले क्या चुनेंगे?"
+		btn_bat_first.visible = true
+		btn_field_first.visible = true
+	else:
+		play_sfx(snd_win)
+		var ai_bat = (randi() % 2 == 0)
+		lbl_toss_res.text = "विपक्षी टीम ने टॉस जीता!\n" + ("वे पहले बैटिंग करेंगे।" if ai_bat else "वे पहले फील्डिंग करेंगे।")
+		await get_tree().create_timer(1.5).timeout
+		on_choose_innings(not ai_bat)
+
+func on_choose_innings(bat_first: bool):
+	play_sfx(snd_win)
+	player_bats_first = bat_first
+	toss_card.visible = false
+	innings = 1
+	team_score = 0
+	opp_score = 0
+	lives = 4
+	opp_wickets = 4
+	setup_round_positions()
+
+
+func setup_round_positions():
+	state = State.GUCCHI_READY
+	combo_hits = 0
+	bounce_count = 0
+	gilli_node.position = Vector3(0.0, 0.08, 0.45)
+	gilli_node.rotation = Vector3.ZERO
+	gilli_vel = Vector3.ZERO
+	danda_pivot.position = Vector3(0.0, 0.06, 0.35)
+	danda_pivot.rotation_degrees = Vector3(72, 0, 0)
+	var is_player_batting = (innings == 1 and player_bats_first) or (innings == 2 and not player_bats_first)
+	lbl_banner.text = LangUI.tr_txt(lang, "step1_gucchi") if is_player_batting else "विपक्षी बैटिंग: टॉस/शॉट देखने के लिए टैप करें!"
+
 func on_start_chase_pressed():
 	innings = 2
 	innings_card.visible = false
-	team_score = 0
-	lives = 4
 	play_sfx(snd_tip)
-	lbl_banner.text = LangUI.tr_txt(lang, "step1_gucchi")
+	setup_round_positions()
 
 func start_level(lvl: int):
 	current_level = lvl
 	innings = 1
+	team_score = 0
+	opp_score = 0
+	lives = 4
+	opp_wickets = 4
 	if innings_card:
 		innings_card.visible = false
+	if toss_card:
+		toss_card.visible = true
+		lbl_toss_res.text = "सिक्का उछालें: हेड या टेल चुनें!"
+		btn_heads.visible = true
+		btn_tails.visible = true
+		btn_bat_first.visible = false
+		btn_field_first.visible = false
 	state = State.GUCCHI_READY
 	combo_hits = 0
 	bounce_count = 0
@@ -771,16 +864,33 @@ func _input(event):
 	var is_tap = (event is InputEventScreenTouch and event.pressed) or (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT)
 	if not is_tap or event.position.y < 180.0:
 		return
-	if state == State.GUCCHI_READY and innings == 1:
+	var is_player_batting = (innings == 1 and player_bats_first) or (innings == 2 and not player_bats_first)
+	if state == State.GUCCHI_READY and not is_player_batting:
 		play_sfx(snd_hit)
 		sparkles.position = gilli_node.position
 		sparkles.restart()
 		sparkles.emitting = true
-		opp_score = 28 + current_level * 9 + (randi() % 12)
 		danda_pivot.rotation_degrees = Vector3(65, 25, 15)
-		lbl_innings_txt.text = "विपक्षी टीम ने " + str(opp_score) + " डंडे बनाए!\nजीत के लिए " + str(opp_score + 1) + " डंडे चाहिए।"
-		innings_card.visible = true
-		play_sfx(snd_win)
+		if (randi() % 100) < 35:
+			opp_wickets -= 1
+			lbl_banner.text = "आउट! विपक्षी खिलाड़ी कैच/थ्रो आउट! (" + str(opp_wickets) + " बाकी)"
+		else:
+			var shot_d = 10 + current_level * 2 + (randi() % 14)
+			opp_score += shot_d
+			lbl_banner.text = "विपक्षी शॉट: +" + str(shot_d) + " डंडे! कुल: " + str(opp_score)
+		if innings == 2 and opp_score > team_score:
+			lbl_over_title.text = "विपक्षी टीम जीत गई!"
+			over_card.visible = true
+			return
+		if opp_wickets <= 0:
+			if innings == 1:
+				lbl_innings_txt.text = "विपक्षी पारी समाप्त: " + str(opp_score) + " डंडे!\nअब आपकी टीम की बैटिंग!"
+				innings_card.visible = true
+			else:
+				coins += 50 + current_level * 8
+				play_sfx(snd_win)
+				lbl_win_details.text = "आपकी टीम: " + str(team_score) + "  VS  विपक्षी: " + str(opp_score) + "\n" + LangUI.tr_txt(lang, "coins") + ": " + str(coins)
+				win_card.visible = true
 		return
 
 	if state == State.GUCCHI_READY:
@@ -827,7 +937,7 @@ func _input(event):
 			state = State.GAMEOVER
 			over_card.visible = true
 		else:
-			start_level(current_level)
+			setup_round_positions()
 
 func _process(delta):
 	if screen != Screen.PLAY or paused:
@@ -957,5 +1067,5 @@ func _process(delta):
 
 	var cur_dandas = maxi(int(gilli_node.position.z / 1.15), 0)
 	lbl_hud_lvl.text = LangUI.tr_txt(lang, "level") + ": " + str(current_level) + "  |  " + LangUI.tr_txt(lang, "coins") + ": " + str(coins)
-	lbl_hud_target.text = ("1st Innings: विपक्षी बैटिंग" if innings == 1 else "आपकी टीम: " + str(team_score) + "  VS  विपक्षी: " + str(opp_score))
+	lbl_hud_target.text = "आपकी टीम: " + str(team_score) + "  VS  विपक्षी: " + str(opp_score)
 	lbl_hud_info.text = "बाकी खिलाड़ी: " + str(lives) + "/4  |  शॉट: " + str(cur_dandas) + " " + LangUI.tr_txt(lang, "danda_unit")
