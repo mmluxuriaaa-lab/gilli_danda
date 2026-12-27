@@ -22,6 +22,8 @@ var team_score: int = 0
 var innings: int = 1
 var player_bats_first: bool = true
 var opp_wickets: int = 4
+var team_size: int = 4
+var team_card: Panel
 var toss_card: Panel
 var lbl_toss_res: Label
 var btn_heads: Button
@@ -615,6 +617,25 @@ func build_luxury_ui():
 	btn_field_first.pressed.connect(on_choose_innings.bind(false))
 	toss_card.add_child(btn_field_first)
 
+	team_card = Panel.new()
+	team_card.position = Vector2(55, 420)
+	team_card.size = Vector2(610, 420)
+	team_card.add_theme_stylebox_override("panel", glass_sb)
+	team_card.visible = false
+	ui_root.add_child(team_card)
+
+	var tm_head = make_lbl(Vector2(140, 35), 36, Color.GOLD)
+	tm_head.text = "टीम चुनें (SELECT TEAM)"
+	team_card.add_child(tm_head)
+
+	var b_4v4 = LangUI.make_pill_button("res://assets/ui/pill_emerald.png", ui_font, "4 बनाम 4  (4 VS 4)", Vector2(65, 145), Vector2(480, 96), 28)
+	b_4v4.pressed.connect(on_select_team_size.bind(4))
+	team_card.add_child(b_4v4)
+
+	var b_6v6 = LangUI.make_pill_button("res://assets/ui/pill_royal.png", ui_font, "6 बनाम 6  (6 VS 6)", Vector2(65, 275), Vector2(480, 96), 28)
+	b_6v6.pressed.connect(on_select_team_size.bind(6))
+	team_card.add_child(b_6v6)
+
 func on_cycle_lang():
 	lang = (lang + 1) % 3
 	play_sfx(snd_tip)
@@ -863,6 +884,8 @@ func start_level(lvl: int):
 func _input(event):
 	if screen != Screen.PLAY or paused:
 		return
+	if (team_card and team_card.visible) or (toss_card and toss_card.visible) or (innings_card and innings_card.visible) or (win_card and win_card.visible) or (over_card and over_card.visible):
+		return
 	var is_tap = (event is InputEventScreenTouch and event.pressed) or (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT)
 	if not is_tap or event.position.y < 180.0:
 		return
@@ -1039,51 +1062,19 @@ func _process(delta):
 				gilli_node.position.y = 0.06
 				gilli_node.rotation = Vector3(0.0, gilli_node.rotation.y, 0.0)
 				measured_dandas = maxi(int(gilli_node.position.z / 1.15), 1)
-				var bat_turn = (innings == 1 and player_bats_first) or (innings == 2 and not player_bats_first)
-				if bat_turn:
-					team_score += measured_dandas
-					if measured_dandas > best_dandas:
-						best_dandas = measured_dandas
-					if innings == 2 and team_score > opp_score:
-						coins += 50 + current_level * 8
-						play_sfx(snd_win)
-						lbl_win_details.text = "आपकी टीम जीत गई! (" + str(team_score) + " vs " + str(opp_score) + ")\n" + LangUI.tr_txt(lang, "coins") + ": " + str(coins)
-						win_card.visible = true
-						state = State.WIN
-					else:
-						play_sfx(snd_win)
-						lbl_banner.text = "आपकी टीम: +" + str(measured_dandas) + " डंडे! कुल: " + str(team_score)
-						state = State.OUT_PHASE
+				team_score += measured_dandas
+				if measured_dandas > best_dandas:
+					best_dandas = measured_dandas
+				if team_score > opp_score:
+					coins += 50 + current_level * 8
+					play_sfx(snd_win)
+					lbl_win_details.text = "आपकी टीम: " + str(team_score) + "  VS  विपक्षी: " + str(opp_score) + "\n" + LangUI.tr_txt(lang, "coins") + ": " + str(coins)
+					win_card.visible = true
+					state = State.WIN
 				else:
-					var caught = false
-					for f in fielders:
-						if gilli_node.position.distance_to(f.position) < 2.4:
-							caught = true
-							break
-					if caught:
-						opp_wickets -= 1
-						play_sfx(snd_win)
-						lbl_banner.text = "शानदार कैच! विपक्षी आउट! (" + str(opp_wickets) + " बाकी)"
-					else:
-						opp_score += measured_dandas
-						lbl_banner.text = "विपक्षी टीम: +" + str(measured_dandas) + " डंडे! कुल: " + str(opp_score)
-					if innings == 2 and opp_score > team_score:
-						lbl_over_title.text = "विपक्षी टीम जीत गई!"
-						over_card.visible = true
-						state = State.GAMEOVER
-					elif opp_wickets <= 0:
-						if innings == 1:
-							lbl_innings_txt.text = "विपक्षी पारी समाप्त: " + str(opp_score) + " डंडे!\nअब आपकी टीम की बैटिंग!"
-							innings_card.visible = true
-							state = State.OUT_PHASE
-						else:
-							coins += 50 + current_level * 8
-							play_sfx(snd_win)
-							lbl_win_details.text = "आपकी टीम जीत गई! (" + str(team_score) + " vs " + str(opp_score) + ")\n" + LangUI.tr_txt(lang, "coins") + ": " + str(coins)
-							win_card.visible = true
-							state = State.WIN
-					else:
-						state = State.OUT_PHASE
+					play_sfx(snd_win)
+					lbl_banner.text = "+" + str(measured_dandas) + " डंडे जुड़े! कुल: " + str(team_score) + "/" + str(opp_score + 1)
+					state = State.OUT_PHASE
 
 	var cur_dandas = maxi(int(gilli_node.position.z / 1.15), 0)
 	lbl_hud_lvl.text = LangUI.tr_txt(lang, "level") + ": " + str(current_level) + "  |  " + LangUI.tr_txt(lang, "coins") + ": " + str(coins)
