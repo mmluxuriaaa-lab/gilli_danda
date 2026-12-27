@@ -15,9 +15,6 @@ var sfx_on: bool = true
 var unlocked_level: int = 1
 var current_level: int = 1
 var coins: int = 150
-var diamonds: int = 25
-var swipe_dir_x: float = 0.0
-var btn_extra_life: Button
 var owned_bats = [true, false, false]
 var selected_bat: int = 0
 
@@ -574,15 +571,11 @@ func build_luxury_ui():
 	btn_retry = LangUI.make_pill_button("res://assets/ui/pill_amber.png", ui_font, "", Vector2(100, 210), Vector2(400, 90), 28)
 	btn_retry.pressed.connect(on_retry_pressed)
 	over_card.add_child(btn_retry)
-	btn_extra_life = LangUI.make_pill_button("res://assets/ui/pill_royal.png", ui_font, "एक्स्ट्रा लाइफ (5 💎)", Vector2(100, 110), Vector2(400, 82), 24)
-	btn_extra_life.pressed.connect(on_buy_extra_life)
-	over_card.add_child(btn_extra_life)
 
 
 func save_game():
 	var cfg = ConfigFile.new()
 	cfg.set_value("progress", "coins", coins)
-	cfg.set_value("progress", "diamonds", diamonds)
 	cfg.set_value("progress", "unlocked_level", unlocked_level)
 	cfg.set_value("progress", "best_dandas", best_dandas)
 	cfg.set_value("progress", "selected_bat", selected_bat)
@@ -596,7 +589,6 @@ func load_game():
 	var cfg = ConfigFile.new()
 	if cfg.load("user://gilli_danda_save.cfg") == OK:
 		coins = cfg.get_value("progress", "coins", 150)
-		diamonds = cfg.get_value("progress", "diamonds", 25)
 		unlocked_level = cfg.get_value("progress", "unlocked_level", 1)
 		best_dandas = cfg.get_value("progress", "best_dandas", 0)
 		selected_bat = cfg.get_value("progress", "selected_bat", 0)
@@ -693,18 +685,6 @@ func on_next_lvl_pressed():
 	play_sfx(snd_tip)
 	start_level(current_level)
 
-
-func on_buy_extra_life():
-	if diamonds >= 5:
-		diamonds -= 5
-		lives = 1
-		over_card.visible = false
-		save_game()
-		play_sfx(snd_win)
-		setup_round_positions()
-	else:
-		btn_extra_life.text = "डायमंड कम हैं (5 💎)"
-
 func on_retry_pressed():
 	play_sfx(snd_tip)
 	start_level(current_level)
@@ -764,7 +744,7 @@ func refresh_ui_texts():
 	btn_lang_home.text = lang_names[lang]
 	btn_set_lang.text = lang_names[lang]
 	lbl_title.text = LangUI.tr_txt(lang, "title")
-	lbl_home_stats.text = "🪙 " + str(coins) + "   |   💎 " + str(diamonds) + "   |   🏆 " + str(best_dandas)
+	lbl_home_stats.text = LangUI.tr_txt(lang, "coins") + ": " + str(coins) + "  |  " + LangUI.tr_txt(lang, "best") + ": " + str(best_dandas)
 	btn_play.text = LangUI.tr_txt(lang, "play")
 	btn_map.text = LangUI.tr_txt(lang, "map")
 	btn_shop.text = LangUI.tr_txt(lang, "shop")
@@ -847,9 +827,8 @@ func _input(event):
 				return
 			var delta_swipe = event.position - swipe_start
 			if delta_swipe.length() < 35.0 and state != State.OUT_PHASE:
-				lbl_banner.text = "उंगली जिस दिशा में स्वाइप करेंगे, उधर शॉट जाएगा!"
+				lbl_banner.text = "उंगली ऊपर स्वाइप (Swipe Up) करें!"
 				return
-			swipe_dir_x = clamp(-delta_swipe.x / 180.0, -1.0, 1.0) * 3.8
 	else:
 		return
 
@@ -900,7 +879,8 @@ func _input(event):
 		else:
 			var combo_mult = 1.0 + (combo_hits * 0.25)
 			var bat_mult = (1.0 + selected_bat * 0.25) * combo_mult
-			gilli_vel = Vector3(swipe_dir_x, (10.5 * power_acc + 5.5) * bat_mult, (28.0 * power_acc + 15.0) * bat_mult)
+			var aim_x = clamp((event.position.x - 360.0) / 360.0, -0.5, 0.5) * 2.0
+			gilli_vel = Vector3(aim_x, (8.8 * power_acc + 4.2) * bat_mult, (22.0 * power_acc + 11.0) * bat_mult)
 			danda_pivot.rotation_degrees = Vector3(65, 25, 15)
 			batsman_node.rotation_degrees = Vector3(0, -55, 0)
 			bounce_count = 0
@@ -916,7 +896,6 @@ func _input(event):
 			else:
 				if team_score >= opp_score:
 					coins += 50 + current_level * 8
-					diamonds += 3
 					play_sfx(snd_win)
 					lbl_win_details.text = "आपकी टीम जीत गई! (" + str(team_score) + " vs " + str(opp_score) + ")\n" + LangUI.tr_txt(lang, "coins") + ": " + str(coins)
 					win_card.visible = true
@@ -949,7 +928,7 @@ func _process(delta):
 		cam.position = cam.position.lerp(Vector3(0.8, 2.4, gilli_node.position.z - 5.5), 7.0 * dt)
 		cam.look_at(gilli_node.position + Vector3(0, 0.4, 6.0), Vector3.UP)
 		for f in fielders:
-			if gilli_node.position.distance_to(f.position + Vector3(0, 1.3, 0)) < 0.72:
+			if gilli_node.position.distance_to(f.position + Vector3(0, 1.3, 0)) < 1.15:
 				lives -= 1
 				play_sfx(snd_tip)
 				lbl_banner.text = LangUI.tr_txt(lang, "caught_out")
@@ -973,7 +952,7 @@ func _process(delta):
 		cam.position = cam.position.lerp(Vector3(1.1, 2.2, -3.6), 8.0 * dt)
 		cam.look_at(Vector3(0.0, 0.5, 1.5), Vector3.UP)
 		if gilli_node.position.z <= 0.25:
-			if abs(gilli_node.position.x) < 0.22:
+			if abs(gilli_node.position.x) < 0.38:
 				lives -= 1
 				play_sfx(snd_hit)
 				lbl_banner.text = LangUI.tr_txt(lang, "throw_out")
@@ -1031,7 +1010,6 @@ func _process(delta):
 						best_dandas = measured_dandas
 					if innings == 2 and team_score > opp_score:
 						coins += 50 + current_level * 8
-					diamonds += 3
 						play_sfx(snd_win)
 						lbl_win_details.text = "आपकी टीम जीत गई! (" + str(team_score) + " vs " + str(opp_score) + ")\n" + LangUI.tr_txt(lang, "coins") + ": " + str(coins)
 						win_card.visible = true
@@ -1061,6 +1039,6 @@ func _process(delta):
 						state = State.OUT_PHASE
 
 	var cur_dandas = maxi(int(gilli_node.position.z / 1.15), 0)
-	lbl_hud_lvl.text = "Lvl " + str(current_level) + "  |  🪙" + str(coins) + "  💎" + str(diamonds)
+	lbl_hud_lvl.text = LangUI.tr_txt(lang, "level") + ": " + str(current_level) + "  |  " + LangUI.tr_txt(lang, "coins") + ": " + str(coins)
 	lbl_hud_target.text = "आपकी टीम: " + str(team_score) + "  VS  विपक्षी: " + str(opp_score)
 	lbl_hud_info.text = "विकेट: " + str(lives) + "/" + str(team_size) + "  |  शॉट: " + str(cur_dandas) + " " + LangUI.tr_txt(lang, "danda_unit")
