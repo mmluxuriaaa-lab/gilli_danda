@@ -27,6 +27,7 @@ var bounce_count: int = 0
 
 var gilli_node: Node3D
 var danda_pivot: Node3D
+var batsman_node: Node3D
 var gucchi_pit: Node3D
 var gilli_vel: Vector3 = Vector3.ZERO
 var ring_node: MeshInstance3D
@@ -254,13 +255,12 @@ func setup_3d_objects():
 	gilli_node = WorldBuilder.create_polished_gilli(self)
 	sparkles = WorldBuilder.create_golden_sparkles(self)
 
+	batsman_node = WorldBuilder.create_fielder_3d(self, Color(0.98, 0.52, 0.08))
+	batsman_node.position = Vector3(-0.62, 0.0, 0.35)
+	batsman_node.rotation_degrees = Vector3(0, -18, 0)
+
 	ring_node = MeshInstance3D.new()
-	var rm = TorusMesh.new()
-	rm.inner_radius = 0.85
-	rm.outer_radius = 1.12
-	ring_node.mesh = rm
-	ring_node.material_override = WorldBuilder.make_mat(Color(1.0, 0.84, 0.0), 0.15, 0.85, Color(0.7, 0.5, 0.0))
-	ring_node.rotation_degrees = Vector3(90, 0, 0)
+	ring_node.visible = false
 	add_child(ring_node)
 
 
@@ -548,6 +548,7 @@ func on_toggle_sfx():
 func on_play_pressed():
 	play_sfx(snd_tip)
 	lives = 3
+	current_level = unlocked_level
 	start_level(current_level)
 
 func on_map_pressed():
@@ -676,8 +677,9 @@ func start_level(lvl: int):
 	gilli_vel = Vector3.ZERO
 	danda_pivot.position = Vector3(0.0, 0.06, 0.35)
 	danda_pivot.rotation_degrees = Vector3(72, 0, 0)
+	batsman_node.rotation_degrees = Vector3(0, -18, 0)
 	ring_collected = false
-	ring_node.visible = true
+	ring_node.visible = false
 	ring_node.position = Vector3(0.0, 2.8, float(target_dandas) * 0.65)
 	for f in fielders:
 		f.queue_free()
@@ -703,6 +705,7 @@ func _input(event):
 		sparkles.restart()
 		sparkles.emitting = true
 		danda_pivot.rotation_degrees = Vector3(-45, 0, 0)
+		batsman_node.rotation_degrees = Vector3(8, -25, 0)
 		var aim_x = clamp((event.position.x - 360.0) / 360.0, -0.6, 0.6) * 2.5
 		gilli_vel = Vector3(aim_x, 6.2, 13.5 + power_acc * 6.0)
 		state = State.GUCCHI_FLY
@@ -731,6 +734,7 @@ func _input(event):
 			var aim_x = clamp((event.position.x - 360.0) / 360.0, -0.5, 0.5) * 2.0
 			gilli_vel = Vector3(aim_x, (8.8 * power_acc + 4.2) * bat_mult, (22.0 * power_acc + 11.0) * bat_mult)
 			danda_pivot.rotation_degrees = Vector3(65, 25, 15)
+			batsman_node.rotation_degrees = Vector3(0, -55, 0)
 			bounce_count = 0
 			lbl_banner.text = str(combo_hits + 1) + "X " + LangUI.tr_txt(lang, "step3_hit")
 			state = State.STRIKE_FLY
