@@ -272,9 +272,9 @@ func setup_3d_objects():
 	batsman_node = WorldBuilder.create_fielder_3d(self, Color(0.98, 0.52, 0.08))
 	batsman_node.position = Vector3(-0.62, 0.0, 0.35)
 	batsman_node.rotation_degrees = Vector3(0, -18, 0)
-	for t_i in range(3):
+	for t_i in range(5):
 		var mate = WorldBuilder.create_fielder_3d(self, Color(0.98, 0.52, 0.08))
-		mate.position = Vector3(-2.6, 0.0, 1.5 + t_i * 1.4)
+		mate.position = Vector3(-2.6, 0.0, 1.4 + t_i * 1.2)
 		mate.rotation_degrees = Vector3(0, -75, 0)
 		add_child(mate)
 		teammates.append(mate)
@@ -644,7 +644,7 @@ func on_toggle_sfx():
 
 func on_play_pressed():
 	play_sfx(snd_tip)
-	lives = 4
+	lives = team_size
 	team_score = 0
 	current_level = unlocked_level
 	start_level(current_level)
@@ -660,7 +660,7 @@ func on_shop_pressed():
 func on_reset_pressed():
 	unlocked_level = 1
 	current_level = 1
-	lives = 4
+	lives = team_size
 	play_sfx(snd_tip)
 	start_level(1)
 
@@ -676,7 +676,7 @@ func on_home_pressed():
 func on_lvl_btn(lvl: int):
 	if lvl <= unlocked_level:
 		play_sfx(snd_tip)
-		lives = 4
+		lives = team_size
 		start_level(lvl)
 
 func on_shop_buy(idx: int, price: int):
@@ -695,12 +695,12 @@ func on_next_lvl_pressed():
 	current_level += 1
 	if current_level > unlocked_level:
 		unlocked_level = current_level
-	lives = 4
+	lives = team_size
 	play_sfx(snd_tip)
 	start_level(current_level)
 
 func on_retry_pressed():
-	lives = 4
+	lives = team_size
 	team_score = 0
 	play_sfx(snd_tip)
 	start_level(current_level)
@@ -792,8 +792,8 @@ func on_choose_innings(bat_first: bool):
 	innings = 1
 	team_score = 0
 	opp_score = 0
-	lives = 4
-	opp_wickets = 4
+	lives = team_size
+	opp_wickets = team_size
 	setup_round_positions()
 
 
@@ -816,12 +816,14 @@ func on_start_chase_pressed():
 	setup_round_positions()
 
 func start_level(lvl: int):
+	for idx in range(teammates.size()):
+		teammates[idx].visible = (idx < team_size - 1)
 	current_level = lvl
 	innings = 1
 	team_score = 0
 	opp_score = 0
-	lives = 4
-	opp_wickets = 4
+	lives = team_size
+	opp_wickets = team_size
 	if innings_card:
 		innings_card.visible = false
 	if toss_card:
@@ -849,7 +851,7 @@ func start_level(lvl: int):
 	for f in fielders:
 		f.queue_free()
 	fielders.clear()
-	var f_count = 4
+	var f_count = team_size
 	for i in range(f_count):
 		var f_node = WorldBuilder.create_fielder_3d(self, Color(0.88, 0.22, 0.25))
 		var lane = -1.25 if i % 2 == 0 else 1.25
@@ -871,26 +873,13 @@ func _input(event):
 		sparkles.restart()
 		sparkles.emitting = true
 		danda_pivot.rotation_degrees = Vector3(65, 25, 15)
-		if (randi() % 100) < 35:
-			opp_wickets -= 1
-			lbl_banner.text = "आउट! विपक्षी खिलाड़ी कैच/थ्रो आउट! (" + str(opp_wickets) + " बाकी)"
-		else:
-			var shot_d = 10 + current_level * 2 + (randi() % 14)
-			opp_score += shot_d
-			lbl_banner.text = "विपक्षी शॉट: +" + str(shot_d) + " डंडे! कुल: " + str(opp_score)
-		if innings == 2 and opp_score > team_score:
-			lbl_over_title.text = "विपक्षी टीम जीत गई!"
-			over_card.visible = true
-			return
-		if opp_wickets <= 0:
-			if innings == 1:
-				lbl_innings_txt.text = "विपक्षी पारी समाप्त: " + str(opp_score) + " डंडे!\nअब आपकी टीम की बैटिंग!"
-				innings_card.visible = true
-			else:
-				coins += 50 + current_level * 8
-				play_sfx(snd_win)
-				lbl_win_details.text = "आपकी टीम: " + str(team_score) + "  VS  विपक्षी: " + str(opp_score) + "\n" + LangUI.tr_txt(lang, "coins") + ": " + str(coins)
-				win_card.visible = true
+		batsman_node.rotation_degrees = Vector3(0, -55, 0)
+		var ai_power = 0.55 + randf() * 0.45
+		var ai_aim = (randf() - 0.5) * 2.2
+		gilli_vel = Vector3(ai_aim, 8.5 * ai_power + 4.5, 21.0 * ai_power + 11.0)
+		bounce_count = 0
+		lbl_banner.text = "विपक्षी खिलाड़ी ने ज़ोरदार शॉट मारा!"
+		state = State.STRIKE_FLY
 		return
 
 	if state == State.GUCCHI_READY:
@@ -1051,21 +1040,53 @@ func _process(delta):
 				gilli_node.position.y = 0.06
 				gilli_node.rotation = Vector3(0.0, gilli_node.rotation.y, 0.0)
 				measured_dandas = maxi(int(gilli_node.position.z / 1.15), 1)
-				team_score += measured_dandas
-				if measured_dandas > best_dandas:
-					best_dandas = measured_dandas
-				if team_score > opp_score:
-					coins += 50 + current_level * 8
-					play_sfx(snd_win)
-					lbl_win_details.text = "आपकी टीम: " + str(team_score) + "  VS  विपक्षी: " + str(opp_score) + "\n" + LangUI.tr_txt(lang, "coins") + ": " + str(coins)
-					win_card.visible = true
-					state = State.WIN
+				var bat_turn = (innings == 1 and player_bats_first) or (innings == 2 and not player_bats_first)
+				if bat_turn:
+					team_score += measured_dandas
+					if measured_dandas > best_dandas:
+						best_dandas = measured_dandas
+					if innings == 2 and team_score > opp_score:
+						coins += 50 + current_level * 8
+						play_sfx(snd_win)
+						lbl_win_details.text = "आपकी टीम जीत गई! (" + str(team_score) + " vs " + str(opp_score) + ")\n" + LangUI.tr_txt(lang, "coins") + ": " + str(coins)
+						win_card.visible = true
+						state = State.WIN
+					else:
+						play_sfx(snd_win)
+						lbl_banner.text = "आपकी टीम: +" + str(measured_dandas) + " डंडे! कुल: " + str(team_score)
+						state = State.OUT_PHASE
 				else:
-					play_sfx(snd_win)
-					lbl_banner.text = "+" + str(measured_dandas) + " डंडे जुड़े! कुल: " + str(team_score) + "/" + str(opp_score + 1)
-					state = State.OUT_PHASE
+					var caught_by_you = false
+					for f in fielders:
+						if gilli_node.position.distance_to(f.position) < 2.4:
+							caught_by_you = true
+							break
+					if caught_by_you:
+						opp_wickets -= 1
+						play_sfx(snd_win)
+						lbl_banner.text = "शानदार कैच! विपक्षी खिलाड़ी आउट! (" + str(opp_wickets) + " बाकी)"
+					else:
+						opp_score += measured_dandas
+						lbl_banner.text = "विपक्षी टीम: +" + str(measured_dandas) + " डंडे! कुल: " + str(opp_score)
+					if innings == 2 and opp_score > team_score:
+						lbl_over_title.text = "विपक्षी टीम जीत गई!"
+						over_card.visible = true
+						state = State.GAMEOVER
+					elif opp_wickets <= 0:
+						if innings == 1:
+							lbl_innings_txt.text = "विपक्षी पारी समाप्त: " + str(opp_score) + " डंडे!\nअब आपकी टीम की बैटिंग!"
+							innings_card.visible = true
+							state = State.OUT_PHASE
+						else:
+							coins += 50 + current_level * 8
+							play_sfx(snd_win)
+							lbl_win_details.text = "आपकी टीम जीत गई! (" + str(team_score) + " vs " + str(opp_score) + ")\n" + LangUI.tr_txt(lang, "coins") + ": " + str(coins)
+							win_card.visible = true
+							state = State.WIN
+					else:
+						state = State.OUT_PHASE
 
 	var cur_dandas = maxi(int(gilli_node.position.z / 1.15), 0)
 	lbl_hud_lvl.text = LangUI.tr_txt(lang, "level") + ": " + str(current_level) + "  |  " + LangUI.tr_txt(lang, "coins") + ": " + str(coins)
 	lbl_hud_target.text = "आपकी टीम: " + str(team_score) + "  VS  विपक्षी: " + str(opp_score)
-	lbl_hud_info.text = "बाकी खिलाड़ी: " + str(lives) + "/4  |  शॉट: " + str(cur_dandas) + " " + LangUI.tr_txt(lang, "danda_unit")
+	lbl_hud_info.text = "बाकी खिलाड़ी: " + str(lives) + "/" + str(team_size)  |  शॉट: " + str(cur_dandas) + " " + LangUI.tr_txt(lang, "danda_unit")
