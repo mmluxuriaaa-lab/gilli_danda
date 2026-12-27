@@ -835,18 +835,23 @@ func _process(delta):
 			coins += 50
 			lbl_banner.text = LangUI.tr_txt(lang, "ring_bonus")
 
-		if gilli_node.position.y <= 0.10:
-			gilli_node.position.y = 0.10
-			if bounce_count < 3 and gilli_vel.z > 3.5:
+		if gilli_node.position.y <= 0.08:
+			gilli_node.position.y = 0.08
+			gilli_node.rotation = Vector3(0.0, gilli_node.rotation.y, 0.0)
+			var impact_speed = abs(gilli_vel.y)
+			if impact_speed > 2.2 and gilli_vel.z > 2.4:
 				bounce_count += 1
 				play_sfx(snd_tip)
 				sparkles.position = gilli_node.position
 				sparkles.restart()
 				sparkles.emitting = true
-				gilli_vel.y = abs(gilli_vel.y) * 0.48
-				gilli_vel.z *= 0.62
+				gilli_vel.y = impact_speed * 0.56
+				gilli_vel.z *= 0.72
+				gilli_vel.x *= 0.75
 				lbl_banner.text = LangUI.tr_txt(lang, "bouncing") + " (" + str(bounce_count) + ")"
 			else:
+				gilli_node.position.y = 0.06
+				gilli_node.rotation = Vector3(0.0, gilli_node.rotation.y, 0.0)
 				measured_dandas = maxi(int(gilli_node.position.z / 1.15), 1)
 				if measured_dandas >= target_dandas:
 					var bonus = 50 if ring_collected else 0
