@@ -8,6 +8,7 @@ var state: State = State.GUCCHI_READY
 var lang: int = 0
 var paused: bool = false
 var input_lock_timer: float = 0.0
+var swipe_start: Vector2 = Vector2.ZERO
 var music_on: bool = true
 var sfx_on: bool = true
 
@@ -817,8 +818,18 @@ func _input(event):
 		return
 	if input_lock_timer > 0.0 or team_card.visible or toss_card.visible or innings_card.visible or win_card.visible or over_card.visible:
 		return
-	var is_tap = (event is InputEventScreenTouch and event.pressed) or (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT)
-	if not is_tap or event.position.y < 180.0:
+	if event is InputEventScreenTouch or (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT):
+		if event.pressed:
+			swipe_start = event.position
+			return
+		else:
+			if swipe_start.y < 180.0:
+				return
+			var delta_swipe = event.position - swipe_start
+			if delta_swipe.length() < 35.0 and state != State.OUT_PHASE:
+				lbl_banner.text = "उंगली ऊपर स्वाइप (Swipe Up) करें!"
+				return
+	else:
 		return
 
 	var is_bat = (innings == 1 and player_bats_first) or (innings == 2 and not player_bats_first)
