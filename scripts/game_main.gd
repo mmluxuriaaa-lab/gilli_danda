@@ -72,6 +72,8 @@ var lbl_hud_target: Label
 var lbl_hud_info: Label
 var lbl_banner: Label
 var btn_hud_setting: Button
+var btn_tappa: Button
+var btn_strike: Button
 var power_bar_fill: ColorRect
 
 var btn_set_music: Button
@@ -467,6 +469,15 @@ func build_luxury_ui():
 	power_bar_fill.position = Vector2(164, 269)
 	power_bar_fill.size = Vector2(10, 22)
 	hud_panel.add_child(power_bar_fill)
+	btn_tappa = LangUI.make_pill_button("res://assets/ui/pill_amber.png", ui_font, "टप्पा (TAPPA)", Vector2(35, 1340), Vector2(310, 105), 26)
+	btn_tappa.visible = false
+	btn_tappa.pressed.connect(on_tappa_btn)
+	hud_panel.add_child(btn_tappa)
+
+	btn_strike = LangUI.make_pill_button("res://assets/ui/pill_emerald.png", ui_font, "शॉट मारें (HIT)", Vector2(375, 1340), Vector2(310, 105), 26)
+	btn_strike.visible = false
+	btn_strike.pressed.connect(on_strike_btn)
+	hud_panel.add_child(btn_strike)
 
 	# 5. LUXURY SETTING POPUP MODAL (Music, Sound, Language, Home, Resume)
 	setting_modal = Control.new()
@@ -640,6 +651,9 @@ func switch_screen(s: Screen):
 	if s == Screen.MAP and map_scroll:
 		map_scroll.set_deferred("scroll_vertical", 9500)
 	if s != Screen.PLAY:
+		ring_node.visible = false
+		btn_tappa.visible = false
+		btn_strike.visible = false
 		cam.position = Vector3(1.15, 2.1, -3.8)
 		cam.look_at(Vector3(0.0, 1.0, 10.0), Vector3.UP)
 
@@ -714,9 +728,11 @@ func _input(event):
 
 	if state == State.READY:
 		play_sfx(snd_tip)
-		gilli_vel = Vector3(0.0, 7.6, 0.12)
+		gilli_vel = Vector3(0.0, 7.8, 0.08)
 		danda_pivot.rotation_degrees = Vector3(-65, 0, -10)
 		lbl_banner.text = LangUI.tr_txt(lang, "tap_hit")
+		btn_tappa.visible = true
+		btn_strike.visible = true
 		state = State.TIPPED
 	elif state == State.TIPPED:
 		play_sfx(snd_hit)
@@ -802,9 +818,41 @@ func _process(delta):
 					state = State.GAMEOVER
 					over_card.visible = true
 				else:
-					lbl_banner.text = LangUI.tr_txt(lang, "missed")
+					btn_tappa.visible = false
+				btn_strike.visible = false
+				lbl_banner.text = LangUI.tr_txt(lang, "missed")
 					state = State.MISS
 
 	lbl_hud_lvl.text = LangUI.tr_txt(lang, "level") + ": " + str(current_level) + "  |  " + LangUI.tr_txt(lang, "coins") + ": " + str(coins)
 	lbl_hud_target.text = LangUI.tr_txt(lang, "target") + ": " + str(target_meters) + "m"
 	lbl_hud_info.text = LangUI.tr_txt(lang, "lives") + ": " + str(lives) + "  |  " + LangUI.tr_txt(lang, "dist") + ": " + str(maxi(int(gilli_node.position.z), 0)) + "m"
+
+
+func on_tappa_btn():
+	if screen != Screen.PLAY or paused or state != State.TIPPED:
+		return
+	play_sfx(snd_tip)
+	sparkles.position = gilli_node.position
+	sparkles.restart()
+	sparkles.emitting = true
+	combo_hits = mini(combo_hits + 1, 4)
+	gilli_vel = Vector3(0.0, 6.8, 0.05)
+	danda_pivot.rotation_degrees = Vector3(-55, 15, -10)
+	lbl_banner.text = str(combo_hits + 1) + "X TAPPA COMBO!"
+
+func on_strike_btn():
+	if screen != Screen.PLAY or paused or state != State.TIPPED:
+		return
+	play_sfx(snd_hit)
+	sparkles.position = gilli_node.position
+	sparkles.restart()
+	sparkles.emitting = true
+	btn_tappa.visible = false
+	btn_strike.visible = false
+	var combo_mult = 1.0 + (combo_hits * 0.30)
+	var bat_mult = (1.0 + selected_bat * 0.25) * combo_mult
+	var aim_x = sin(Time.get_ticks_msec() * 0.0025) * 1.1
+	gilli_vel = Vector3(aim_x, (9.8 * power_acc + 4.5) * bat_mult, (25.0 * power_acc + 12.0) * bat_mult)
+	danda_pivot.rotation_degrees = Vector3(65, 25, 15)
+	lbl_banner.text = str(combo_hits + 1) + "X " + LangUI.tr_txt(lang, "great_shot")
+	state = State.FLYING
