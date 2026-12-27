@@ -19,6 +19,9 @@ var selected_bat: int = 0
 
 var lives: int = 4
 var team_score: int = 0
+var innings: int = 1
+var innings_card: Panel
+var lbl_innings_txt: Label
 var opp_score: int = 35
 var teammates: Array = []
 var best_dandas: int = 0
@@ -368,25 +371,49 @@ func build_luxury_ui():
 	path_line.default_color = Color(1.0, 0.84, 0.35, 0.85)
 	map_content.add_child(path_line)
 
+	var zone_names = [
+		"कोसंबा गाँव का मैदान (Levels 1-5)",
+		"कीम नदी का किनारा (Levels 6-10)",
+		"आम का शाही बगीचा (Levels 11-15)",
+		"गुजरात चैंपियन स्टेडियम (Levels 16-20)",
+		"अखिल भारतीय रॉयल कप (Levels 21+)"
+	]
 	map_orbs.clear()
 	for lvl in range(1, 101):
 		var row = float(lvl - 1)
 		var center = Vector2(360.0 + sin(row * 0.92) * 195.0, 10520.0 - row * 105.0)
 		path_line.add_point(center)
+
+		if (lvl - 1) % 5 == 0:
+			var z_idx = mini((lvl - 1) / 5, zone_names.size() - 1)
+			var z_lbl = make_lbl(Vector2(110, center.y - 82.0), 23, Color.GOLD)
+			z_lbl.size = Vector2(500, 36)
+			z_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			z_lbl.text = "★ " + zone_names[z_idx] + " ★"
+			map_content.add_child(z_lbl)
+
 		var orb = TextureButton.new()
 		orb.texture_normal = load("res://assets/ui/orb_open.png")
 		orb.texture_disabled = load("res://assets/ui/orb_lock.png")
 		orb.ignore_texture_size = true
 		orb.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
-		orb.size = Vector2(96, 96)
-		orb.position = center - Vector2(48, 48)
+		orb.size = Vector2(104, 104)
+		orb.position = center - Vector2(52, 52)
 		orb.pressed.connect(on_lvl_btn.bind(lvl))
 		map_content.add_child(orb)
-		var num_lbl = make_lbl(Vector2(0, 24), 28, Color.WHITE)
-		num_lbl.size = Vector2(96, 50)
+
+		var num_lbl = make_lbl(Vector2(0, 22), 28, Color.WHITE)
+		num_lbl.size = Vector2(104, 42)
 		num_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		num_lbl.text = str(lvl)
 		orb.add_child(num_lbl)
+
+		var star_lbl = make_lbl(Vector2(0, 56), 18, Color.YELLOW)
+		star_lbl.name = "Stars"
+		star_lbl.size = Vector2(104, 28)
+		star_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		star_lbl.text = "★★★"
+		orb.add_child(star_lbl)
 		map_orbs.append(orb)
 
 	shop_panel = Control.new()
@@ -527,6 +554,24 @@ func build_luxury_ui():
 	btn_retry.pressed.connect(on_retry_pressed)
 	over_card.add_child(btn_retry)
 
+	innings_card = Panel.new()
+	innings_card.position = Vector2(60, 440)
+	innings_card.size = Vector2(600, 400)
+	innings_card.add_theme_stylebox_override("panel", glass_sb)
+	innings_card.visible = false
+	ui_root.add_child(innings_card)
+
+	var in_head = make_lbl(Vector2(130, 35), 36, Color.GOLD)
+	in_head.text = "पहली पारी समाप्त!"
+	innings_card.add_child(in_head)
+
+	lbl_innings_txt = make_lbl(Vector2(65, 125), 28, Color.WHITE)
+	innings_card.add_child(lbl_innings_txt)
+
+	var b_chase = LangUI.make_pill_button("res://assets/ui/pill_emerald.png", ui_font, "अब आपकी बैटिंग शुरू करें", Vector2(65, 275), Vector2(470, 90), 26)
+	b_chase.pressed.connect(on_start_chase_pressed)
+	innings_card.add_child(b_chase)
+
 func on_cycle_lang():
 	lang = (lang + 1) % 3
 	play_sfx(snd_tip)
@@ -652,6 +697,9 @@ func refresh_ui_texts():
 	btn_map_back.text = LangUI.tr_txt(lang, "back")
 	for i in range(map_orbs.size()):
 		map_orbs[i].disabled = ((i + 1) > unlocked_level)
+		var st = map_orbs[i].get_node_or_null("Stars")
+		if st:
+			st.visible = ((i + 1) < unlocked_level)
 
 	lbl_shop_title.text = LangUI.tr_txt(lang, "shop") + "  |  " + LangUI.tr_txt(lang, "coins") + ": " + str(coins)
 	btn_shop_back.text = LangUI.tr_txt(lang, "back")
@@ -677,8 +725,19 @@ func refresh_ui_texts():
 	btn_retry.text = LangUI.tr_txt(lang, "retry")
 
 
+func on_start_chase_pressed():
+	innings = 2
+	innings_card.visible = false
+	team_score = 0
+	lives = 4
+	play_sfx(snd_tip)
+	lbl_banner.text = LangUI.tr_txt(lang, "step1_gucchi")
+
 func start_level(lvl: int):
 	current_level = lvl
+	innings = 1
+	if innings_card:
+		innings_card.visible = false
 	state = State.GUCCHI_READY
 	combo_hits = 0
 	bounce_count = 0
@@ -712,6 +771,18 @@ func _input(event):
 	var is_tap = (event is InputEventScreenTouch and event.pressed) or (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT)
 	if not is_tap or event.position.y < 180.0:
 		return
+	if state == State.GUCCHI_READY and innings == 1:
+		play_sfx(snd_hit)
+		sparkles.position = gilli_node.position
+		sparkles.restart()
+		sparkles.emitting = true
+		opp_score = 28 + current_level * 9 + (randi() % 12)
+		danda_pivot.rotation_degrees = Vector3(65, 25, 15)
+		lbl_innings_txt.text = "विपक्षी टीम ने " + str(opp_score) + " डंडे बनाए!\nजीत के लिए " + str(opp_score + 1) + " डंडे चाहिए।"
+		innings_card.visible = true
+		play_sfx(snd_win)
+		return
+
 	if state == State.GUCCHI_READY:
 		play_sfx(snd_hit)
 		sparkles.position = gilli_node.position
@@ -886,5 +957,5 @@ func _process(delta):
 
 	var cur_dandas = maxi(int(gilli_node.position.z / 1.15), 0)
 	lbl_hud_lvl.text = LangUI.tr_txt(lang, "level") + ": " + str(current_level) + "  |  " + LangUI.tr_txt(lang, "coins") + ": " + str(coins)
-	lbl_hud_target.text = "आपकी टीम: " + str(team_score) + "  VS  विपक्षी: " + str(opp_score)
+	lbl_hud_target.text = ("1st Innings: विपक्षी बैटिंग" if innings == 1 else "आपकी टीम: " + str(team_score) + "  VS  विपक्षी: " + str(opp_score))
 	lbl_hud_info.text = "बाकी खिलाड़ी: " + str(lives) + "/4  |  शॉट: " + str(cur_dandas) + " " + LangUI.tr_txt(lang, "danda_unit")
