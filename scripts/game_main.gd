@@ -574,8 +574,7 @@ func build_luxury_ui():
 	btn_retry = LangUI.make_pill_button("res://assets/ui/pill_amber.png", ui_font, "", Vector2(100, 210), Vector2(400, 90), 28)
 	btn_retry.pressed.connect(on_retry_pressed)
 	over_card.add_child(btn_retry)
-
-	btn_extra_life = LangUI.make_pill_button("res://assets/ui/pill_royal.png", ui_font, "एक्स्ट्रा लाइफ लें (5 💎)", Vector2(100, 110), Vector2(400, 82), 24)
+	btn_extra_life = LangUI.make_pill_button("res://assets/ui/pill_royal.png", ui_font, "एक्स्ट्रा लाइफ (5 💎)", Vector2(100, 110), Vector2(400, 82), 24)
 	btn_extra_life.pressed.connect(on_buy_extra_life)
 	over_card.add_child(btn_extra_life)
 
@@ -704,7 +703,7 @@ func on_buy_extra_life():
 		play_sfx(snd_win)
 		setup_round_positions()
 	else:
-		btn_extra_life.text = "डायमंड कम हैं! (Need 5 💎)"
+		btn_extra_life.text = "डायमंड कम हैं (5 💎)"
 
 func on_retry_pressed():
 	play_sfx(snd_tip)
@@ -860,11 +859,13 @@ func _input(event):
 		sparkles.position = gilli_node.position
 		sparkles.restart()
 		sparkles.emitting = true
-		danda_pivot.rotation_degrees = Vector3(-45, 0, 0)
-		batsman_node.rotation_degrees = Vector3(8, -25, 0)
-		gilli_vel = Vector3((randf() - 0.5) * 2.2, 6.2, 14.0 + randf() * 5.0)
-		lbl_banner.text = "विपक्षी ने गुच्ची से गिल्ली उछाली!"
-		state = State.GUCCHI_FLY
+		danda_pivot.rotation_degrees = Vector3(65, 25, 15)
+		batsman_node.rotation_degrees = Vector3(0, -55, 0)
+		var ai_p = 0.55 + randf() * 0.45
+		gilli_vel = Vector3((randf() - 0.5) * 2.0, 8.5 * ai_p + 4.5, 21.0 * ai_p + 11.0)
+		bounce_count = 0
+		lbl_banner.text = "विपक्षी खिलाड़ी ने ज़ोरदार शॉट मारा!"
+		state = State.STRIKE_FLY
 		return
 
 	if state == State.GUCCHI_READY:
@@ -949,11 +950,7 @@ func _process(delta):
 		cam.look_at(gilli_node.position + Vector3(0, 0.4, 6.0), Vector3.UP)
 		for f in fielders:
 			if gilli_node.position.distance_to(f.position + Vector3(0, 1.3, 0)) < 0.72:
-				var b_turn = (innings == 1 and player_bats_first) or (innings == 2 and not player_bats_first)
-				if b_turn:
-					lives -= 1
-				else:
-					opp_wickets -= 1
+				lives -= 1
 				play_sfx(snd_tip)
 				lbl_banner.text = LangUI.tr_txt(lang, "caught_out")
 				state = State.OUT_PHASE
@@ -977,11 +974,7 @@ func _process(delta):
 		cam.look_at(Vector3(0.0, 0.5, 1.5), Vector3.UP)
 		if gilli_node.position.z <= 0.25:
 			if abs(gilli_node.position.x) < 0.22:
-				var b_turn2 = (innings == 1 and player_bats_first) or (innings == 2 and not player_bats_first)
-				if b_turn2:
-					lives -= 1
-				else:
-					opp_wickets -= 1
+				lives -= 1
 				play_sfx(snd_hit)
 				lbl_banner.text = LangUI.tr_txt(lang, "throw_out")
 				state = State.OUT_PHASE
@@ -992,18 +985,7 @@ func _process(delta):
 				danda_pivot.position = Vector3(-0.35, 0.15, 0.65)
 				danda_pivot.rotation_degrees = Vector3(-25, 0, -18)
 				lbl_banner.text = LangUI.tr_txt(lang, "throw_missed")
-				var bat_turn = (innings == 1 and player_bats_first) or (innings == 2 and not player_bats_first)
-				if bat_turn:
-					state = State.DHAR_READY
-				else:
-					play_sfx(snd_hit)
-					var ai_p = 0.55 + randf() * 0.45
-					gilli_vel = Vector3((randf() - 0.5) * 2.6, 9.5 * ai_p + 5.0, 24.0 * ai_p + 13.0)
-					danda_pivot.rotation_degrees = Vector3(65, 25, 15)
-					batsman_node.rotation_degrees = Vector3(0, -55, 0)
-					bounce_count = 0
-					lbl_banner.text = "विपक्षी ने धार पर मारकर शॉट खेला!"
-					state = State.STRIKE_FLY
+				state = State.DHAR_READY
 
 	elif state == State.DHAR_TIPPED:
 		gilli_vel.y -= 13.5 * dt
