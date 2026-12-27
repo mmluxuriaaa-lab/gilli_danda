@@ -578,7 +578,6 @@ func build_luxury_ui():
 func save_game():
 	var cfg = ConfigFile.new()
 	cfg.set_value("progress", "coins", coins)
-	cfg.set_value("progress", "diamonds", diamonds)
 	cfg.set_value("progress", "unlocked_level", unlocked_level)
 	cfg.set_value("progress", "best_dandas", best_dandas)
 	cfg.set_value("progress", "selected_bat", selected_bat)
@@ -592,7 +591,6 @@ func load_game():
 	var cfg = ConfigFile.new()
 	if cfg.load("user://gilli_danda_save.cfg") == OK:
 		coins = cfg.get_value("progress", "coins", 150)
-		diamonds = cfg.get_value("progress", "diamonds", 25)
 		unlocked_level = cfg.get_value("progress", "unlocked_level", 1)
 		best_dandas = cfg.get_value("progress", "best_dandas", 0)
 		selected_bat = cfg.get_value("progress", "selected_bat", 0)
@@ -748,7 +746,7 @@ func refresh_ui_texts():
 	btn_lang_home.text = lang_names[lang]
 	btn_set_lang.text = lang_names[lang]
 	lbl_title.text = LangUI.tr_txt(lang, "title")
-	lbl_home_stats.text = "Coins: " + str(coins) + "  |  Diamonds: " + str(diamonds) + "  |  Best: " + str(best_dandas)
+	lbl_home_stats.text = LangUI.tr_txt(lang, "coins") + ": " + str(coins) + "  |  " + LangUI.tr_txt(lang, "best") + ": " + str(best_dandas)
 	btn_play.text = LangUI.tr_txt(lang, "play")
 	btn_map.text = LangUI.tr_txt(lang, "map")
 	btn_shop.text = LangUI.tr_txt(lang, "shop")
@@ -830,7 +828,6 @@ func _input(event):
 			if swipe_start.y < 180.0:
 				return
 			var delta_swipe = event.position - swipe_start
-			swipe_dir_x = clamp(-delta_swipe.x / 180.0, -1.0, 1.0) * 3.8
 			if delta_swipe.length() < 35.0 and state != State.OUT_PHASE:
 				lbl_banner.text = "उंगली ऊपर स्वाइप (Swipe Up) करें!"
 				return
@@ -884,7 +881,7 @@ func _input(event):
 		else:
 			var combo_mult = 1.0 + (combo_hits * 0.25)
 			var bat_mult = (1.0 + selected_bat * 0.25) * combo_mult
-			var aim_x = swipe_dir_x
+			var aim_x = clamp((swipe_start.x - event.position.x) / 160.0, -1.0, 1.0) * 3.8
 			gilli_vel = Vector3(aim_x, (10.5 * power_acc + 5.5) * bat_mult, (28.0 * power_acc + 15.0) * bat_mult)
 			danda_pivot.rotation_degrees = Vector3(65, 25, 15)
 			batsman_node.rotation_degrees = Vector3(0, -55, 0)
@@ -1046,6 +1043,6 @@ func _process(delta):
 						state = State.OUT_PHASE
 
 	var cur_dandas = maxi(int(gilli_node.position.z / 1.15), 0)
-	lbl_hud_lvl.text = "Lvl " + str(current_level) + " | Coins: " + str(coins) + " | Gems: " + str(diamonds)
+	lbl_hud_lvl.text = LangUI.tr_txt(lang, "level") + ": " + str(current_level) + "  |  " + LangUI.tr_txt(lang, "coins") + ": " + str(coins)
 	lbl_hud_target.text = "आपकी टीम: " + str(team_score) + "  VS  विपक्षी: " + str(opp_score)
 	lbl_hud_info.text = "विकेट: " + str(lives) + "/" + str(team_size) + "  |  शॉट: " + str(cur_dandas) + " " + LangUI.tr_txt(lang, "danda_unit")
