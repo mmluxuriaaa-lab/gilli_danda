@@ -5,6 +5,8 @@ enum State { READY, TIPPED, FLYING, MISS, WIN, GAMEOVER }
 
 var screen: Screen = Screen.HOME
 var state: State = State.READY
+var lang: int = 0 # 0=Hindi, 1=English, 2=Gujarati
+var paused: bool = false
 
 var music_on: bool = true
 var sfx_on: bool = true
@@ -30,7 +32,7 @@ var ring_collected: bool = false
 var target_gate: Node3D
 var sparkles: CPUParticles3D
 var cam: Camera3D
-var hindi_font: FontFile
+var ui_font: FontVariation
 
 var snd_bg: AudioStreamPlayer
 var snd_tip: AudioStreamPlayer
@@ -42,27 +44,52 @@ var home_panel: Control
 var map_panel: Control
 var shop_panel: Control
 var hud_panel: Control
+var setting_modal: Control
 var win_card: Control
 var over_card: Control
+
+var lbl_title: Label
+var lbl_home_stats: Label
+var btn_play: Button
+var btn_map: Button
+var btn_shop: Button
+var btn_reset: Button
+var btn_exit: Button
+var btn_lang_home: Button
+
+var lbl_map_title: Label
+var btn_map_back: Button
+var map_orbs: Array = []
+
+var lbl_shop_title: Label
+var btn_shop_back: Button
+var shop_btns: Array = []
 
 var lbl_hud_lvl: Label
 var lbl_hud_target: Label
 var lbl_hud_info: Label
 var lbl_banner: Label
-var lbl_home_stats: Label
-var lbl_shop_coins: Label
-var lbl_win_details: Label
+var btn_hud_setting: Button
 var power_bar_fill: ColorRect
-var btn_music: Button
-var btn_sfx: Button
+
+var btn_set_music: Button
+var btn_set_sfx: Button
+var btn_set_lang: Button
+var btn_set_home: Button
+var btn_set_resume: Button
+
+var lbl_win_title: Label
+var lbl_win_details: Label
+var btn_next_lvl: Button
+var lbl_over_title: Label
+var btn_retry: Button
 
 func _ready():
-	hindi_font = FontFile.new()
-	hindi_font.load_dynamic_font("res://assets/ui/hindi.ttf")
+	ui_font = LangUI.build_multilang_font()
 	setup_zen_environment()
 	setup_zen_audio()
 	setup_3d_objects()
-	build_zen_ui()
+	build_luxury_ui()
 	switch_screen(Screen.HOME)
 
 func setup_zen_environment():
@@ -70,24 +97,22 @@ func setup_zen_environment():
 	var env = Environment.new()
 	var sky = Sky.new()
 	var sky_mat = ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color(0.14, 0.36, 0.68)
-	sky_mat.sky_horizon_color = Color(0.95, 0.72, 0.48)
-	sky_mat.ground_bottom_color = Color(0.16, 0.32, 0.18)
+	sky_mat.sky_top_color = Color(0.14, 0.38, 0.72)
+	sky_mat.sky_horizon_color = Color(0.96, 0.74, 0.50)
+	sky_mat.ground_bottom_color = Color(0.16, 0.34, 0.18)
 	sky_mat.ground_horizon_color = Color(0.45, 0.65, 0.45)
 	sky.sky_material = sky_mat
 	env.sky = sky
 	env.background_mode = Environment.BG_SKY
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.75
+	env.ambient_light_energy = 0.78
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.glow_enabled = true
-	env.glow_intensity = 0.45
 	env_node.environment = env
 	add_child(env_node)
 
 	var sun = DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-32, 28, 0)
-	sun.light_color = Color(1.0, 0.92, 0.78)
+	sun.rotation_degrees = Vector3(-34, 28, 0)
+	sun.light_color = Color(1.0, 0.93, 0.80)
 	sun.light_energy = 1.45
 	sun.shadow_enabled = true
 	add_child(sun)
@@ -120,16 +145,16 @@ func setup_zen_audio():
 	snd_win.stream = load("res://assets/audio/win.wav")
 	add_child(snd_win)
 
-func play_sfx(player: AudioStreamPlayer):
+func play_sfx(p: AudioStreamPlayer):
 	if sfx_on:
-		player.play()
+		p.play()
 
 func setup_3d_objects():
 	var ground = MeshInstance3D.new()
 	var gm = BoxMesh.new()
 	gm.size = Vector3(180, 0.5, 340)
 	ground.mesh = gm
-	ground.material_override = WorldBuilder.make_mat(Color(0.22, 0.54, 0.25), 0.85)
+	ground.material_override = WorldBuilder.make_mat(Color(0.22, 0.55, 0.25), 0.85)
 	ground.position = Vector3(0, -0.25, 140)
 	add_child(ground)
 
@@ -137,7 +162,7 @@ func setup_3d_objects():
 	var pm = BoxMesh.new()
 	pm.size = Vector3(4.2, 0.52, 340)
 	pitch.mesh = pm
-	pitch.material_override = WorldBuilder.make_mat(Color(0.80, 0.64, 0.42), 0.70)
+	pitch.material_override = WorldBuilder.make_mat(Color(0.82, 0.65, 0.43), 0.70)
 	pitch.position = Vector3(0, -0.23, 140)
 	add_child(pitch)
 
@@ -204,36 +229,15 @@ func setup_3d_objects():
 	ring_node.rotation_degrees = Vector3(90, 0, 0)
 	add_child(ring_node)
 
-func make_modern_btn(txt: String, col: Color, pos: Vector2, sz: Vector2) -> Button:
-	var btn = Button.new()
-	btn.text = txt
-	btn.position = pos
-	btn.size = sz
-	btn.add_theme_font_override("font", hindi_font)
-	btn.add_theme_font_size_override("font_size", 28)
-	var sb = StyleBoxFlat.new()
-	sb.bg_color = col
-	sb.corner_radius_top_left = 26
-	sb.corner_radius_top_right = 26
-	sb.corner_radius_bottom_left = 26
-	sb.corner_radius_bottom_right = 26
-	sb.border_width_bottom = 5
-	sb.border_color = Color(1.0, 0.92, 0.65)
-	btn.add_theme_stylebox_override("normal", sb)
-	btn.add_theme_stylebox_override("hover", sb)
-	btn.add_theme_stylebox_override("pressed", sb)
-	return btn
-
-func make_hindi_lbl(txt: String, pos: Vector2, sz: int, col: Color = Color.WHITE) -> Label:
+func make_lbl(pos: Vector2, sz: int, col: Color = Color.WHITE) -> Label:
 	var l = Label.new()
-	l.text = txt
 	l.position = pos
-	l.add_theme_font_override("font", hindi_font)
+	l.add_theme_font_override("font", ui_font)
 	l.add_theme_font_size_override("font_size", sz)
 	l.add_theme_color_override("font_color", col)
 	return l
 
-func build_zen_ui():
+func build_luxury_ui():
 	var layer = CanvasLayer.new()
 	add_child(layer)
 	ui_root = Control.new()
@@ -241,191 +245,275 @@ func build_zen_ui():
 	ui_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(ui_root)
 
-	# 1. ZEN HOME PANEL
+	var glass_sb = StyleBoxFlat.new()
+	glass_sb.bg_color = Color(0.05, 0.11, 0.24, 0.88)
+	glass_sb.corner_radius_top_left = 32
+	glass_sb.corner_radius_top_right = 32
+	glass_sb.corner_radius_bottom_left = 32
+	glass_sb.corner_radius_bottom_right = 32
+	glass_sb.border_width_left = 2
+	glass_sb.border_width_top = 2
+	glass_sb.border_width_right = 2
+	glass_sb.border_width_bottom = 5
+	glass_sb.border_color = Color.GOLD
+
+	# 1. LUXURY HOME PANEL
 	home_panel = Control.new()
 	home_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
 	ui_root.add_child(home_panel)
 
-	var card_sb = StyleBoxFlat.new()
-	card_sb.bg_color = Color(0.06, 0.14, 0.28, 0.88)
-	card_sb.corner_radius_top_left = 30
-	card_sb.corner_radius_top_right = 30
-	card_sb.corner_radius_bottom_left = 30
-	card_sb.corner_radius_bottom_right = 30
-	card_sb.border_width_bottom = 4
-	card_sb.border_color = Color.GOLD
+	# Top Language Switcher Pill
+	btn_lang_home = LangUI.make_pill_button("res://assets/ui/pill_amber.png", ui_font, "भाषा: हिन्दी", Vector2(210, 35), Vector2(300, 68), 24)
+	btn_lang_home.pressed.connect(on_cycle_lang)
+	home_panel.add_child(btn_lang_home)
 
 	var title_box = Panel.new()
-	title_box.position = Vector2(45, 80)
-	title_box.size = Vector2(630, 185)
-	title_box.add_theme_stylebox_override("panel", card_sb)
+	title_box.position = Vector2(45, 130)
+	title_box.size = Vector2(630, 190)
+	title_box.add_theme_stylebox_override("panel", glass_sb)
 	home_panel.add_child(title_box)
 
-	title_box.add_child(make_hindi_lbl("गिल्ली-डंडा 3D रॉयल", Vector2(95, 25), 46, Color.GOLD))
-	lbl_home_stats = make_hindi_lbl("सिक्के: 150  |  बेस्ट: 0", Vector2(140, 110), 28, Color.WHITE)
+	lbl_title = make_lbl(Vector2(65, 28), 44, Color.GOLD)
+	title_box.add_child(lbl_title)
+	lbl_home_stats = make_lbl(Vector2(115, 115), 28, Color.WHITE)
 	title_box.add_child(lbl_home_stats)
 
-	var b_play = make_modern_btn("खेल शुरू करें", Color(0.16, 0.72, 0.35), Vector2(85, 450), Vector2(550, 88))
-	b_play.pressed.connect(on_play_pressed)
-	home_panel.add_child(b_play)
+	btn_play = LangUI.make_pill_button("res://assets/ui/pill_emerald.png", ui_font, "", Vector2(85, 520), Vector2(550, 96), 30)
+	btn_play.pressed.connect(on_play_pressed)
+	home_panel.add_child(btn_play)
 
-	var b_map = make_modern_btn("लेवल मैप", Color(0.15, 0.52, 0.88), Vector2(85, 565), Vector2(550, 88))
-	b_map.pressed.connect(on_map_pressed)
-	home_panel.add_child(b_map)
+	btn_map = LangUI.make_pill_button("res://assets/ui/pill_sapphire.png", ui_font, "", Vector2(85, 645), Vector2(550, 96), 30)
+	btn_map.pressed.connect(on_map_pressed)
+	home_panel.add_child(btn_map)
 
-	var b_shop = make_modern_btn("शाही डंडा दुकान", Color(0.55, 0.25, 0.82), Vector2(85, 680), Vector2(550, 88))
-	b_shop.pressed.connect(on_shop_pressed)
-	home_panel.add_child(b_shop)
+	btn_shop = LangUI.make_pill_button("res://assets/ui/pill_royal.png", ui_font, "", Vector2(85, 770), Vector2(550, 96), 30)
+	btn_shop.pressed.connect(on_shop_pressed)
+	home_panel.add_child(btn_shop)
 
-	btn_music = make_modern_btn("संगीत: चालू (ON)", Color(0.12, 0.62, 0.58), Vector2(85, 795), Vector2(265, 84))
-	btn_music.pressed.connect(on_toggle_music)
-	home_panel.add_child(btn_music)
+	btn_reset = LangUI.make_pill_button("res://assets/ui/pill_amber.png", ui_font, "", Vector2(85, 895), Vector2(550, 96), 30)
+	btn_reset.pressed.connect(on_reset_pressed)
+	home_panel.add_child(btn_reset)
 
-	btn_sfx = make_modern_btn("आवाज़: चालू (ON)", Color(0.20, 0.55, 0.75), Vector2(370, 795), Vector2(265, 84))
-	btn_sfx.pressed.connect(on_toggle_sfx)
-	home_panel.add_child(btn_sfx)
+	btn_exit = LangUI.make_pill_button("res://assets/ui/pill_ruby.png", ui_font, "", Vector2(85, 1020), Vector2(550, 96), 30)
+	btn_exit.pressed.connect(on_exit_pressed)
+	home_panel.add_child(btn_exit)
 
-	var b_reset = make_modern_btn("फिर से शुरू करें", Color(0.90, 0.52, 0.10), Vector2(85, 905), Vector2(550, 88))
-	b_reset.pressed.connect(on_reset_pressed)
-	home_panel.add_child(b_reset)
-
-	var b_exit = make_modern_btn("बाहर निकलें", Color(0.85, 0.20, 0.22), Vector2(85, 1020), Vector2(550, 88))
-	b_exit.pressed.connect(on_exit_pressed)
-	home_panel.add_child(b_exit)
-
-	# 2. LEVEL MAP PANEL
+	# 2. CANDY CRUSH JEWEL ORB ADVENTURE MAP
 	map_panel = Control.new()
 	map_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
 	ui_root.add_child(map_panel)
 
 	var map_bg = ColorRect.new()
-	map_bg.color = Color(0.10, 0.34, 0.26, 0.96)
+	map_bg.color = Color(0.08, 0.28, 0.22, 0.97)
 	map_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	map_panel.add_child(map_bg)
 
-	map_panel.add_child(make_hindi_lbl("एडवेंचर लेवल मैप", Vector2(185, 45), 40, Color.GOLD))
-	var b_map_home = make_modern_btn("होम", Color(0.85, 0.22, 0.22), Vector2(30, 35), Vector2(130, 62))
-	b_map_home.pressed.connect(on_home_pressed)
-	map_panel.add_child(b_map_home)
+	lbl_map_title = make_lbl(Vector2(210, 42), 36, Color.GOLD)
+	map_panel.add_child(lbl_map_title)
 
+	btn_map_back = LangUI.make_pill_button("res://assets/ui/pill_ruby.png", ui_font, "", Vector2(24, 32), Vector2(165, 68), 24)
+	btn_map_back.pressed.connect(on_home_pressed)
+	map_panel.add_child(btn_map_back)
+
+	var path_line = Line2D.new()
+	path_line.width = 16.0
+	path_line.default_color = Color(1.0, 0.84, 0.35, 0.85)
+	path_line.begin_cap_mode = Line2D.LINE_CAP_ROUND
+	path_line.end_cap_mode = Line2D.LINE_CAP_ROUND
+	map_panel.add_child(path_line)
+
+	map_orbs.clear()
 	for lvl in range(1, 13):
 		var row = float(lvl - 1)
-		var nx = 310.0 + sin(row * 0.95) * 190.0
-		var ny = 1360.0 - row * 102.0
-		var lbtn = make_modern_btn("लेवल " + str(lvl), Color(0.18, 0.72, 0.36), Vector2(nx - 65, ny), Vector2(160, 72))
-		lbtn.name = "LvlBtn_" + str(lvl)
-		lbtn.pressed.connect(on_lvl_btn.bind(lvl))
-		map_panel.add_child(lbtn)
+		var center = Vector2(360.0 + sin(row * 0.92) * 195.0, 1410.0 - row * 105.0)
+		path_line.add_point(center)
 
-	# 3. SHOP PANEL
+		var orb = TextureButton.new()
+		orb.texture_normal = load("res://assets/ui/orb_open.png")
+		orb.texture_disabled = load("res://assets/ui/orb_lock.png")
+		orb.ignore_texture_size = true
+		orb.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+		orb.size = Vector2(96, 96)
+		orb.position = center - Vector2(48, 48)
+		orb.pressed.connect(on_lvl_btn.bind(lvl))
+		map_panel.add_child(orb)
+
+		var num_lbl = make_lbl(Vector2(0, 24), 32, Color.WHITE)
+		num_lbl.size = Vector2(96, 50)
+		num_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		num_lbl.text = str(lvl)
+		orb.add_child(num_lbl)
+		map_orbs.append(orb)
+
+	# 3. ROYAL BAT SHOP
 	shop_panel = Control.new()
 	shop_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
 	ui_root.add_child(shop_panel)
 
 	var shop_bg = ColorRect.new()
-	shop_bg.color = Color(0.12, 0.08, 0.26, 0.96)
+	shop_bg.color = Color(0.11, 0.07, 0.24, 0.97)
 	shop_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	shop_panel.add_child(shop_bg)
 
-	lbl_shop_coins = make_hindi_lbl("शाही डंडा दुकान  |  सिक्के: 150", Vector2(95, 55), 34, Color.GOLD)
-	shop_panel.add_child(lbl_shop_coins)
+	lbl_shop_title = make_lbl(Vector2(75, 55), 34, Color.GOLD)
+	shop_panel.add_child(lbl_shop_title)
 
-	var shop_items = [
-		["शीशम का क्लासिक डंडा (सामान्य पावर)", 0, Color(0.45, 0.24, 0.10)],
-		["चंदन का शाही डंडा (+20% सुपर पावर)", 200, Color(0.95, 0.75, 0.15)],
-		["अग्नि-बाण डंडा (+40% महा-शक्ति)", 500, Color(0.95, 0.22, 0.15)]
-	]
+	var pills = ["res://assets/ui/pill_amber.png", "res://assets/ui/pill_emerald.png", "res://assets/ui/pill_ruby.png"]
+	var prices = [0, 200, 500]
+	shop_btns.clear()
 	for i in range(3):
-		var sbtn = make_modern_btn(shop_items[i][0], shop_items[i][2], Vector2(55, 220 + i * 210), Vector2(610, 140))
-		sbtn.pressed.connect(on_shop_buy.bind(i, shop_items[i][1]))
+		var sbtn = LangUI.make_pill_button(pills[i], ui_font, "", Vector2(55, 220 + i * 210), Vector2(610, 130), 26)
+		sbtn.pressed.connect(on_shop_buy.bind(i, prices[i]))
 		shop_panel.add_child(sbtn)
+		shop_btns.append(sbtn)
 
-	var b_shop_home = make_modern_btn("वापस होम", Color(0.85, 0.22, 0.22), Vector2(185, 1320), Vector2(350, 82))
-	b_shop_home.pressed.connect(on_home_pressed)
-	shop_panel.add_child(b_shop_home)
+	btn_shop_back = LangUI.make_pill_button("res://assets/ui/pill_ruby.png", ui_font, "", Vector2(185, 1320), Vector2(350, 86), 28)
+	btn_shop_back.pressed.connect(on_home_pressed)
+	shop_panel.add_child(btn_shop_back)
 
-	# 4. IN-GAME HUD & POPUP CARDS
+	# 4. CLEAN IN-GAME HUD (With ONLY 'Setting' button on top-right)
 	hud_panel = Control.new()
 	hud_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
 	hud_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui_root.add_child(hud_panel)
 
 	var top_bar = Panel.new()
-	top_bar.position = Vector2(20, 25)
-	top_bar.size = Vector2(680, 145)
+	top_bar.position = Vector2(20, 24)
+	top_bar.size = Vector2(680, 140)
 	top_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top_bar.add_theme_stylebox_override("panel", card_sb)
+	top_bar.add_theme_stylebox_override("panel", glass_sb)
 	hud_panel.add_child(top_bar)
 
-	lbl_hud_lvl = make_hindi_lbl("लेवल: 1", Vector2(25, 16), 32, Color.GOLD)
+	lbl_hud_lvl = make_lbl(Vector2(26, 16), 30, Color.GOLD)
 	top_bar.add_child(lbl_hud_lvl)
 
-	lbl_hud_target = make_hindi_lbl("लक्ष्य: 60m", Vector2(25, 58), 26, Color.WHITE)
+	lbl_hud_target = make_lbl(Vector2(26, 56), 25, Color.WHITE)
 	top_bar.add_child(lbl_hud_target)
 
-	lbl_hud_info = make_hindi_lbl("लाइफ: 3", Vector2(25, 96), 24, Color.LIGHT_GREEN)
+	lbl_hud_info = make_lbl(Vector2(26, 94), 24, Color.LIGHT_GREEN)
 	top_bar.add_child(lbl_hud_info)
 
-	var b_hud_home = make_modern_btn("होम", Color(0.85, 0.22, 0.22), Vector2(530, 32), Vector2(130, 68))
-	b_hud_home.pressed.connect(on_home_pressed)
-	top_bar.add_child(b_hud_home)
+	# ONLY 'Setting' button on top-right
+	btn_hud_setting = LangUI.make_pill_button("res://assets/ui/pill_amber.png", ui_font, "Setting", Vector2(490, 32), Vector2(170, 74), 26)
+	btn_hud_setting.pressed.connect(on_open_setting)
+	top_bar.add_child(btn_hud_setting)
 
-	lbl_banner = make_hindi_lbl("टैप करें: गिल्ली उछालें!", Vector2(45, 200), 32, Color.YELLOW)
+	lbl_banner = make_lbl(Vector2(45, 195), 32, Color.YELLOW)
+	lbl_banner.size = Vector2(630, 55)
+	lbl_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hud_panel.add_child(lbl_banner)
 
 	var p_bg = ColorRect.new()
 	p_bg.color = Color(0.1, 0.1, 0.1, 0.80)
 	p_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	p_bg.position = Vector2(160, 270)
-	p_bg.size = Vector2(400, 32)
+	p_bg.position = Vector2(160, 265)
+	p_bg.size = Vector2(400, 30)
 	hud_panel.add_child(p_bg)
 
 	power_bar_fill = ColorRect.new()
 	power_bar_fill.color = Color.GREEN
 	power_bar_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	power_bar_fill.position = Vector2(164, 274)
-	power_bar_fill.size = Vector2(10, 24)
+	power_bar_fill.position = Vector2(164, 269)
+	power_bar_fill.size = Vector2(10, 22)
 	hud_panel.add_child(power_bar_fill)
 
+	# 5. LUXURY SETTING POPUP MODAL (Music, Sound, Language, Home, Resume)
+	setting_modal = Control.new()
+	setting_modal.set_anchors_preset(Control.PRESET_FULL_RECT)
+	setting_modal.visible = false
+	ui_root.add_child(setting_modal)
+
+	var dim_bg = ColorRect.new()
+	dim_bg.color = Color(0.0, 0.0, 0.0, 0.65)
+	dim_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	setting_modal.add_child(dim_bg)
+
+	var set_card = Panel.new()
+	set_card.position = Vector2(65, 320)
+	set_card.size = Vector2(590, 760)
+	set_card.add_theme_stylebox_override("panel", glass_sb)
+	setting_modal.add_child(set_card)
+
+	var s_head = make_lbl(Vector2(215, 30), 40, Color.GOLD)
+	s_head.text = "Setting"
+	set_card.add_child(s_head)
+
+	btn_set_music = LangUI.make_pill_button("res://assets/ui/pill_emerald.png", ui_font, "", Vector2(55, 120), Vector2(480, 88), 28)
+	btn_set_music.pressed.connect(on_toggle_music)
+	set_card.add_child(btn_set_music)
+
+	btn_set_sfx = LangUI.make_pill_button("res://assets/ui/pill_sapphire.png", ui_font, "", Vector2(55, 235), Vector2(480, 88), 28)
+	btn_set_sfx.pressed.connect(on_toggle_sfx)
+	set_card.add_child(btn_set_sfx)
+
+	btn_set_lang = LangUI.make_pill_button("res://assets/ui/pill_royal.png", ui_font, "", Vector2(55, 350), Vector2(480, 88), 28)
+	btn_set_lang.pressed.connect(on_cycle_lang)
+	set_card.add_child(btn_set_lang)
+
+	btn_set_home = LangUI.make_pill_button("res://assets/ui/pill_amber.png", ui_font, "", Vector2(55, 465), Vector2(480, 88), 28)
+	btn_set_home.pressed.connect(on_home_pressed)
+	set_card.add_child(btn_set_home)
+
+	btn_set_resume = LangUI.make_pill_button("res://assets/ui/pill_ruby.png", ui_font, "", Vector2(55, 580), Vector2(480, 88), 28)
+	btn_set_resume.pressed.connect(on_close_setting)
+	set_card.add_child(btn_set_resume)
+
+	# 6. WIN & GAME OVER CARDS
 	win_card = Panel.new()
 	win_card.position = Vector2(60, 420)
 	win_card.size = Vector2(600, 460)
-	win_card.add_theme_stylebox_override("panel", card_sb)
+	win_card.add_theme_stylebox_override("panel", glass_sb)
 	win_card.visible = false
 	ui_root.add_child(win_card)
 
-	win_card.add_child(make_hindi_lbl("शाबाश! लेवल जीत लिया!", Vector2(95, 35), 38, Color.GOLD))
-	lbl_win_details = make_hindi_lbl("", Vector2(85, 130), 30, Color.WHITE)
+	lbl_win_title = make_lbl(Vector2(75, 35), 36, Color.GOLD)
+	win_card.add_child(lbl_win_title)
+	lbl_win_details = make_lbl(Vector2(75, 130), 28, Color.WHITE)
 	win_card.add_child(lbl_win_details)
 
-	var b_next = make_modern_btn("अगला लेवल खेलें", Color(0.16, 0.75, 0.35), Vector2(75, 320), Vector2(450, 92))
-	b_next.pressed.connect(on_next_lvl_pressed)
-	win_card.add_child(b_next)
+	btn_next_lvl = LangUI.make_pill_button("res://assets/ui/pill_emerald.png", ui_font, "", Vector2(75, 320), Vector2(450, 92), 28)
+	btn_next_lvl.pressed.connect(on_next_lvl_pressed)
+	win_card.add_child(btn_next_lvl)
 
 	over_card = Panel.new()
 	over_card.position = Vector2(60, 460)
 	over_card.size = Vector2(600, 380)
-	over_card.add_theme_stylebox_override("panel", card_sb)
+	over_card.add_theme_stylebox_override("panel", glass_sb)
 	over_card.visible = false
 	ui_root.add_child(over_card)
 
-	over_card.add_child(make_hindi_lbl("गेम ओवर! फिर से कोशिश करें", Vector2(75, 55), 34, Color.TOMATO))
-	var b_retry = make_modern_btn("फिर से खेलें", Color(0.92, 0.45, 0.12), Vector2(100, 210), Vector2(400, 90))
-	b_retry.pressed.connect(on_retry_pressed)
-	over_card.add_child(b_retry)
+	lbl_over_title = make_lbl(Vector2(175, 55), 40, Color.TOMATO)
+	over_card.add_child(lbl_over_title)
+	btn_retry = LangUI.make_pill_button("res://assets/ui/pill_amber.png", ui_font, "", Vector2(100, 210), Vector2(400, 90), 28)
+	btn_retry.pressed.connect(on_retry_pressed)
+	over_card.add_child(btn_retry)
+
+func on_cycle_lang():
+	lang = (lang + 1) % 3
+	play_sfx(snd_tip)
+	refresh_ui_texts()
+
+func on_open_setting():
+	paused = true
+	setting_modal.visible = true
+	play_sfx(snd_tip)
+
+func on_close_setting():
+	paused = false
+	setting_modal.visible = false
+	play_sfx(snd_tip)
 
 func on_toggle_music():
 	music_on = !music_on
 	if music_on:
 		snd_bg.play()
-		btn_music.text = "संगीत: चालू (ON)"
 	else:
 		snd_bg.stop()
-		btn_music.text = "संगीत: बंद (OFF)"
+	refresh_ui_texts()
 
 func on_toggle_sfx():
 	sfx_on = !sfx_on
-	btn_sfx.text = "आवाज़: चालू (ON)" if sfx_on else "आवाज़: बंद (OFF)"
+	refresh_ui_texts()
 
 func on_play_pressed():
 	play_sfx(snd_tip)
@@ -451,6 +539,8 @@ func on_exit_pressed():
 	get_tree().quit()
 
 func on_home_pressed():
+	paused = false
+	setting_modal.visible = false
 	play_sfx(snd_tip)
 	switch_screen(Screen.HOME)
 
@@ -485,10 +575,12 @@ func on_retry_pressed():
 
 func switch_screen(s: Screen):
 	screen = s
+	paused = false
 	home_panel.visible = (s == Screen.HOME)
 	map_panel.visible = (s == Screen.MAP)
 	shop_panel.visible = (s == Screen.SHOP)
 	hud_panel.visible = (s == Screen.PLAY)
+	setting_modal.visible = false
 	win_card.visible = false
 	over_card.visible = false
 	refresh_ui_texts()
@@ -497,13 +589,45 @@ func switch_screen(s: Screen):
 		cam.look_at(Vector3(0.0, 1.0, 10.0), Vector3.UP)
 
 func refresh_ui_texts():
-	lbl_home_stats.text = "सिक्के: " + str(coins) + "  |  बेस्ट: " + str(best_score)
-	lbl_shop_coins.text = "शाही डंडा दुकान  |  सिक्के: " + str(coins)
-	for lvl in range(1, 13):
-		var btn = map_panel.get_node_or_null("LvlBtn_" + str(lvl))
-		if btn:
-			btn.disabled = (lvl > unlocked_level)
-			btn.modulate = Color.WHITE if lvl <= unlocked_level else Color(0.5, 0.5, 0.5, 0.8)
+	var lang_names = ["भाषा: हिन्दी", "Lang: English", "ભાષા: ગુજરાતી"]
+	btn_lang_home.text = lang_names[lang]
+	btn_set_lang.text = lang_names[lang]
+
+	lbl_title.text = LangUI.tr_txt(lang, "title")
+	lbl_home_stats.text = LangUI.tr_txt(lang, "coins") + ": " + str(coins) + "  |  " + LangUI.tr_txt(lang, "best") + ": " + str(best_score)
+	btn_play.text = LangUI.tr_txt(lang, "play")
+	btn_map.text = LangUI.tr_txt(lang, "map")
+	btn_shop.text = LangUI.tr_txt(lang, "shop")
+	btn_reset.text = LangUI.tr_txt(lang, "reset")
+	btn_exit.text = LangUI.tr_txt(lang, "exit")
+
+	lbl_map_title.text = LangUI.tr_txt(lang, "map_title")
+	btn_map_back.text = LangUI.tr_txt(lang, "back")
+	for i in range(map_orbs.size()):
+		map_orbs[i].disabled = ((i + 1) > unlocked_level)
+
+	lbl_shop_title.text = LangUI.tr_txt(lang, "shop") + "  |  " + LangUI.tr_txt(lang, "coins") + ": " + str(coins)
+	btn_shop_back.text = LangUI.tr_txt(lang, "back")
+	var bat_keys = ["bat0", "bat1", "bat2"]
+	var bat_prices = [0, 200, 500]
+	for i in range(3):
+		var tag = ""
+		if selected_bat == i:
+			tag = " [✓]"
+		elif not owned_bats[i]:
+			tag = " (" + str(bat_prices[i]) + ")"
+		shop_btns[i].text = LangUI.tr_txt(lang, bat_keys[i]) + tag
+
+	btn_hud_setting.text = LangUI.tr_txt(lang, "setting")
+	btn_set_music.text = LangUI.tr_txt(lang, "music_on" if music_on else "music_off")
+	btn_set_sfx.text = LangUI.tr_txt(lang, "sfx_on" if sfx_on else "sfx_off")
+	btn_set_home.text = LangUI.tr_txt(lang, "home")
+	btn_set_resume.text = LangUI.tr_txt(lang, "resume")
+
+	lbl_win_title.text = LangUI.tr_txt(lang, "win_title")
+	btn_next_lvl.text = LangUI.tr_txt(lang, "next_lvl")
+	lbl_over_title.text = LangUI.tr_txt(lang, "game_over")
+	btn_retry.text = LangUI.tr_txt(lang, "retry")
 
 func start_level(lvl: int):
 	current_level = lvl
@@ -522,23 +646,21 @@ func start_level(lvl: int):
 	ring_node.visible = true
 	ring_node.position = Vector3(0.0, 3.0, float(target_meters) * 0.55)
 
-	lbl_banner.text = "टैप करें: गिल्ली उछालें!"
+	lbl_banner.text = LangUI.tr_txt(lang, "tap_tip")
 	switch_screen(Screen.PLAY)
 
 func _input(event):
-	if screen != Screen.PLAY:
+	if screen != Screen.PLAY or paused:
 		return
 	var is_tap = (event is InputEventScreenTouch and event.pressed) or (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT)
-	if not is_tap:
-		return
-	if event.position.y < 180.0:
+	if not is_tap or event.position.y < 180.0:
 		return
 
 	if state == State.READY:
 		play_sfx(snd_tip)
 		gilli_vel = Vector3(0.0, 7.6, 0.12)
 		danda_pivot.rotation_degrees = Vector3(-65, 0, -10)
-		lbl_banner.text = "अब ज़ोर से डंडा मारें!"
+		lbl_banner.text = LangUI.tr_txt(lang, "tap_hit")
 		state = State.TIPPED
 	elif state == State.TIPPED:
 		play_sfx(snd_hit)
@@ -549,7 +671,7 @@ func _input(event):
 		var aim_x = clamp((event.position.x - 360.0) / 360.0, -0.5, 0.5) * 2.2
 		gilli_vel = Vector3(aim_x, (9.8 * power_acc + 4.5) * bat_mult, (25.0 * power_acc + 12.0) * bat_mult)
 		danda_pivot.rotation_degrees = Vector3(65, 25, 15)
-		lbl_banner.text = "शानदार शॉट!"
+		lbl_banner.text = LangUI.tr_txt(lang, "great_shot")
 		state = State.FLYING
 	elif state == State.MISS:
 		if lives <= 0:
@@ -559,7 +681,7 @@ func _input(event):
 			start_level(current_level)
 
 func _process(delta):
-	if screen != Screen.PLAY:
+	if screen != Screen.PLAY or paused:
 		return
 	var dt = minf(delta, 0.05)
 	ring_node.rotate_y(2.2 * dt)
@@ -588,7 +710,7 @@ func _process(delta):
 				play_sfx(snd_win)
 				coins += 50
 				score += 100
-				lbl_banner.text = "सोने की रिंग! +50 सिक्के!"
+				lbl_banner.text = LangUI.tr_txt(lang, "ring_bonus")
 
 		if gilli_node.position.y <= 0.12:
 			gilli_node.position.y = 0.12
@@ -601,20 +723,20 @@ func _process(delta):
 					if score > best_score:
 						best_score = score
 					play_sfx(snd_win)
-					lbl_win_details.text = "दूरी: " + str(last_dist) + "m   |   सिक्के: " + str(coins) + "\nकुल स्कोर: " + str(score)
+					lbl_win_details.text = LangUI.tr_txt(lang, "dist") + ": " + str(last_dist) + "m   |   " + LangUI.tr_txt(lang, "coins") + ": " + str(coins)
 					win_card.visible = true
 					state = State.WIN
 				else:
 					lives -= 1
 					play_sfx(snd_tip)
-					lbl_banner.text = "थोड़ा छोटा रह गया! टैप करें"
+					lbl_banner.text = LangUI.tr_txt(lang, "short_shot")
 					state = State.MISS
 			else:
 				lives -= 1
 				play_sfx(snd_tip)
-				lbl_banner.text = "गिल्ली छूट गई! टैप करें"
+				lbl_banner.text = LangUI.tr_txt(lang, "missed")
 				state = State.MISS
 
-	lbl_hud_lvl.text = "लेवल: " + str(current_level) + "   |   सिक्के: " + str(coins)
-	lbl_hud_target.text = "लक्ष्य: " + str(target_meters) + "m"
-	lbl_hud_info.text = "लाइफ: " + str(lives) + "   |   दूरी: " + str(maxi(int(gilli_node.position.z), 0)) + "m"
+	lbl_hud_lvl.text = LangUI.tr_txt(lang, "level") + ": " + str(current_level) + "  |  " + LangUI.tr_txt(lang, "coins") + ": " + str(coins)
+	lbl_hud_target.text = LangUI.tr_txt(lang, "target") + ": " + str(target_meters) + "m"
+	lbl_hud_info.text = LangUI.tr_txt(lang, "lives") + ": " + str(lives) + "  |  " + LangUI.tr_txt(lang, "dist") + ": " + str(maxi(int(gilli_node.position.z), 0)) + "m"
