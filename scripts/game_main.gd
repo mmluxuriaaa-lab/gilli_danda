@@ -154,7 +154,10 @@ func setup_3d_objects():
 	var gm = BoxMesh.new()
 	gm.size = Vector3(180, 0.5, 340)
 	ground.mesh = gm
-	ground.material_override = WorldBuilder.make_mat(Color(0.22, 0.55, 0.25), 0.85)
+	var g_mat = WorldBuilder.make_mat(Color.WHITE, 0.85)
+	g_mat.albedo_texture = load("res://assets/ui/grass_tex.png")
+	g_mat.uv1_scale = Vector3(45, 45, 45)
+	ground.material_override = g_mat
 	ground.position = Vector3(0, -0.25, 140)
 	add_child(ground)
 
@@ -162,7 +165,10 @@ func setup_3d_objects():
 	var pm = BoxMesh.new()
 	pm.size = Vector3(4.2, 0.52, 340)
 	pitch.mesh = pm
-	pitch.material_override = WorldBuilder.make_mat(Color(0.82, 0.65, 0.43), 0.70)
+	var p_mat = WorldBuilder.make_mat(Color.WHITE, 0.75)
+	p_mat.albedo_texture = load("res://assets/ui/dirt_tex.png")
+	p_mat.uv1_scale = Vector3(2, 65, 2)
+	pitch.material_override = p_mat
 	pitch.position = Vector3(0, -0.23, 140)
 	add_child(pitch)
 
@@ -183,14 +189,24 @@ func setup_3d_objects():
 			tr.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 			add_child(tr)
 
-			var lf = MeshInstance3D.new()
-			var sm = SphereMesh.new()
-			sm.radius = 1.65
-			lf.mesh = sm
-			lf.material_override = leaf_mat
-			lf.position = Vector3(x, 3.0, z)
-			lf.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-			add_child(lf)
+			for tier in range(3):
+				var lf = MeshInstance3D.new()
+				var cone = CylinderMesh.new()
+				cone.top_radius = 0.05
+				cone.bottom_radius = 1.65 - tier * 0.35
+				cone.height = 1.6
+				lf.mesh = cone
+				lf.material_override = leaf_mat
+				lf.position = Vector3(x, 2.5 + tier * 0.95, z)
+				lf.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+				add_child(lf)
+			var post = MeshInstance3D.new()
+			var fbm = BoxMesh.new()
+			fbm.size = Vector3(0.14, 0.85, 0.14)
+			post.mesh = fbm
+			post.material_override = trunk_mat
+			post.position = Vector3(side * 2.25, 0.42, z)
+			add_child(post)
 
 	target_gate = Node3D.new()
 	add_child(target_gate)
@@ -303,8 +319,9 @@ func build_luxury_ui():
 	map_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
 	ui_root.add_child(map_panel)
 
-	var map_bg = ColorRect.new()
-	map_bg.color = Color(0.08, 0.28, 0.22, 0.97)
+	var map_bg = TextureRect.new()
+	map_bg.texture = load("res://assets/ui/map_bg.png")
+	map_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	map_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	map_panel.add_child(map_bg)
 
