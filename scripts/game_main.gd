@@ -166,52 +166,33 @@ func setup_3d_objects():
 	pitch.position = Vector3(0, -0.23, 140)
 	add_child(pitch)
 
-	var nature_scenes: Array = []
-	var model_paths: Array = []
-	for mp in model_paths:
-		if ResourceLoader.exists(mp):
-			var res = load(mp)
-			if res is PackedScene:
-				nature_scenes.append(res)
-
 	var trunk_mat = WorldBuilder.make_mat(Color(0.42, 0.24, 0.12), 0.8)
 	var leaf_mat = WorldBuilder.make_mat(Color(0.14, 0.50, 0.18), 0.65)
 	var hill_mat = WorldBuilder.make_mat(Color(0.24, 0.52, 0.28), 0.9)
 	var fence_mat = WorldBuilder.make_mat(Color(0.65, 0.42, 0.22), 0.7)
 
-	for i in range(32):
-		var z = 6.0 + i * 9.0
+	for i in range(30):
+		var z = 6.0 + i * 9.5
 		for side in [-1.0, 1.0]:
-			var x = side * (5.8 + (i % 3) * 2.5)
-			var placed = false
-			if nature_scenes.size() > 0:
-				var packed: PackedScene = nature_scenes[i % nature_scenes.size()]
-				var inst = packed.instantiate()
-				if inst != null:
-					inst.position = Vector3(x, 0.0, z)
-					inst.rotation_degrees = Vector3(0, (i * 47) % 360, 0)
-					inst.scale = Vector3(3.5, 3.5, 3.5)
-					add_child(inst)
-					placed = true
-			if not placed:
-				var tr = MeshInstance3D.new()
-				var cm = CylinderMesh.new()
-				cm.top_radius = 0.25
-				cm.bottom_radius = 0.38
-				cm.height = 2.6
-				tr.mesh = cm
-				tr.material_override = trunk_mat
-				tr.position = Vector3(x, 1.3, z)
-				add_child(tr)
-				var lf = MeshInstance3D.new()
-				var sm = SphereMesh.new()
-				sm.radius = 1.75
-				lf.mesh = sm
-				lf.material_override = leaf_mat
-				lf.position = Vector3(x, 3.2, z)
-				add_child(lf)
+			var x = side * (6.0 + (i % 3) * 2.4)
+			var tr = MeshInstance3D.new()
+			var cm = CylinderMesh.new()
+			cm.top_radius = 0.25
+			cm.bottom_radius = 0.38
+			cm.height = 2.6
+			tr.mesh = cm
+			tr.material_override = trunk_mat
+			tr.position = Vector3(x, 1.3, z)
+			add_child(tr)
 
-			# Wooden Pitch Side Fence
+			var lf = MeshInstance3D.new()
+			var sm = SphereMesh.new()
+			sm.radius = 1.75
+			lf.mesh = sm
+			lf.material_override = leaf_mat
+			lf.position = Vector3(x, 3.2, z)
+			add_child(lf)
+
 			var post = MeshInstance3D.new()
 			var pm = BoxMesh.new()
 			pm.size = Vector3(0.16, 0.9, 0.16)
@@ -220,7 +201,6 @@ func setup_3d_objects():
 			post.position = Vector3(side * 2.35, 0.45, z)
 			add_child(post)
 
-	# Distant Green Hills
 	for h_i in range(-4, 5):
 		var hill = MeshInstance3D.new()
 		var hm = SphereMesh.new()
