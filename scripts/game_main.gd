@@ -23,6 +23,8 @@ var best_score: int = 0
 var target_meters: int = 60
 var last_dist: int = 0
 var power_acc: float = 0.0
+var combo_hits: int = 0
+var map_scroll: ScrollContainer
 
 var gilli_node: Node3D
 var danda_pivot: Node3D
@@ -354,7 +356,8 @@ func build_luxury_ui():
 	btn_map_back.pressed.connect(on_home_pressed)
 	map_panel.add_child(btn_map_back)
 
-	var scroll = ScrollContainer.new()
+	map_scroll = ScrollContainer.new()
+	var scroll = map_scroll
 	scroll.position = Vector2(0, 115)
 	scroll.size = Vector2(720, 1485)
 	map_panel.add_child(scroll)
@@ -634,6 +637,8 @@ func switch_screen(s: Screen):
 	win_card.visible = false
 	over_card.visible = false
 	refresh_ui_texts()
+	if s == Screen.MAP and map_scroll:
+		map_scroll.set_deferred("scroll_vertical", 9500)
 	if s != Screen.PLAY:
 		cam.position = Vector3(1.15, 2.1, -3.8)
 		cam.look_at(Vector3(0.0, 1.0, 10.0), Vector3.UP)
@@ -682,6 +687,7 @@ func refresh_ui_texts():
 func start_level(lvl: int):
 	current_level = lvl
 	state = State.READY
+	combo_hits = 0
 	target_meters = 55 + current_level * 12
 	target_gate.position = Vector3(0, 0, float(target_meters))
 
@@ -735,6 +741,8 @@ func _process(delta):
 		return
 	var dt = minf(delta, 0.05)
 	ring_node.rotate_y(2.2 * dt)
+	if not ring_collected:
+		ring_node.position.x = sin(Time.get_ticks_msec() * 0.0025) * 1.35
 
 	if state == State.TIPPED:
 		power_acc = clamp(1.0 - abs(gilli_node.position.y - 2.3) / 2.3, 0.25, 1.0)
