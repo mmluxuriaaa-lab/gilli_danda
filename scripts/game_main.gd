@@ -166,31 +166,26 @@ func setup_3d_objects():
 	pitch.position = Vector3(0, -0.23, 140)
 	add_child(pitch)
 
-	var trunk_mat = WorldBuilder.make_mat(Color(0.38, 0.22, 0.10), 0.8)
-	var leaf_mat = WorldBuilder.make_mat(Color(0.16, 0.46, 0.20), 0.65)
-	for i in range(26):
-		var z = 8.0 + i * 11.0
-		for side in [-1.0, 1.0]:
-			var x = side * (7.5 + (i % 3) * 2.8)
-			var tr = MeshInstance3D.new()
-			var cm = CylinderMesh.new()
-			cm.top_radius = 0.24
-			cm.bottom_radius = 0.36
-			cm.height = 2.4
-			tr.mesh = cm
-			tr.material_override = trunk_mat
-			tr.position = Vector3(x, 1.2, z)
-			tr.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-			add_child(tr)
+	var nature_scenes: Array = []
+	var model_paths: Array = []
+	collect_3d_models("res://assets/models3d", model_paths)
+	for mp in model_paths:
+		var res = load(mp)
+		if res is PackedScene:
+			nature_scenes.append(res)
 
-			var lf = MeshInstance3D.new()
-			var sm = SphereMesh.new()
-			sm.radius = 1.65
-			lf.mesh = sm
-			lf.material_override = leaf_mat
-			lf.position = Vector3(x, 3.0, z)
-			lf.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-			add_child(lf)
+	if nature_scenes.size() > 0:
+		for i in range(36):
+			var z = 6.0 + i * 8.5
+			for side in [-1.0, 1.0]:
+				var x = side * (6.2 + (i % 4) * 2.6)
+				var packed: PackedScene = nature_scenes[i % nature_scenes.size()]
+				var inst = packed.instantiate()
+				inst.position = Vector3(x, 0.0, z)
+				inst.rotation_degrees = Vector3(0, (i * 53) % 360, 0)
+				var sc = 1.6 + (i % 3) * 0.4
+				inst.scale = Vector3(sc, sc, sc)
+				add_child(inst)
 
 	target_gate = Node3D.new()
 	add_child(target_gate)
@@ -740,3 +735,19 @@ func _process(delta):
 	lbl_hud_lvl.text = LangUI.tr_txt(lang, "level") + ": " + str(current_level) + "  |  " + LangUI.tr_txt(lang, "coins") + ": " + str(coins)
 	lbl_hud_target.text = LangUI.tr_txt(lang, "target") + ": " + str(target_meters) + "m"
 	lbl_hud_info.text = LangUI.tr_txt(lang, "lives") + ": " + str(lives) + "  |  " + LangUI.tr_txt(lang, "dist") + ": " + str(maxi(int(gilli_node.position.z), 0)) + "m"
+
+
+func collect_3d_models(dir_path: String, out: Array):
+	var dir = DirAccess.open(dir_path)
+	if dir == null:
+		return
+	dir.list_dir_begin()
+	var fn = dir.get_next()
+	while fn != "":
+		if fn != "." and fn != "..":
+			var full = dir_path + "/" + fn
+			if dir.current_is_dir():
+				collect_3d_models(full, out)
+			elif fn.ends_with(".glb") or fn.ends_with(".gltf"):
+				out.append(full)
+		fn = dir.get_next()
