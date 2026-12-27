@@ -7,6 +7,7 @@ var screen: Screen = Screen.HOME
 var state: State = State.GUCCHI_READY
 var lang: int = 0
 var paused: bool = false
+var input_lock_timer: float = 0.0
 var music_on: bool = true
 var sfx_on: bool = true
 
@@ -746,6 +747,7 @@ func refresh_ui_texts():
 	btn_retry.text = LangUI.tr_txt(lang, "retry")
 
 func setup_round_positions():
+	input_lock_timer = 0.45
 	state = State.GUCCHI_READY
 	combo_hits = 0
 	bounce_count = 0
@@ -786,7 +788,7 @@ func start_level(lvl: int):
 func _input(event):
 	if screen != Screen.PLAY or paused:
 		return
-	if team_card.visible or toss_card.visible or innings_card.visible or win_card.visible or over_card.visible:
+	if input_lock_timer > 0.0 or team_card.visible or toss_card.visible or innings_card.visible or win_card.visible or over_card.visible:
 		return
 	var is_tap = (event is InputEventScreenTouch and event.pressed) or (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT)
 	if not is_tap or event.position.y < 180.0:
@@ -869,6 +871,8 @@ func _process(delta):
 	if screen != Screen.PLAY or paused:
 		return
 	var dt = minf(delta, 0.05)
+	if input_lock_timer > 0.0:
+		input_lock_timer -= dt
 
 	if state == State.GUCCHI_READY or state == State.DHAR_READY:
 		power_acc = 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.005)
