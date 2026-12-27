@@ -208,6 +208,28 @@ func setup_3d_objects():
 			post.position = Vector3(side * 2.25, 0.42, z)
 			add_child(post)
 
+	var hut_wall = WorldBuilder.make_mat(Color(0.92, 0.85, 0.72), 0.8)
+	var hut_roof = WorldBuilder.make_mat(Color(0.78, 0.28, 0.16), 0.7)
+	for h_idx in range(8):
+		var hz = 28.0 + h_idx * 34.0
+		var hx = 13.5 if h_idx % 2 == 0 else -13.5
+		var base = MeshInstance3D.new()
+		var bm2 = BoxMesh.new()
+		bm2.size = Vector3(3.6, 2.4, 3.6)
+		base.mesh = bm2
+		base.material_override = hut_wall
+		base.position = Vector3(hx, 1.2, hz)
+		add_child(base)
+		var roof = MeshInstance3D.new()
+		var rm2 = CylinderMesh.new()
+		rm2.top_radius = 0.1
+		rm2.bottom_radius = 2.8
+		rm2.height = 1.6
+		roof.mesh = rm2
+		roof.material_override = hut_roof
+		roof.position = Vector3(hx, 3.2, hz)
+		add_child(roof)
+
 	target_gate = Node3D.new()
 	add_child(target_gate)
 	var flag_mat = WorldBuilder.make_mat(Color(0.95, 0.25, 0.20), 0.3, 0.2, Color(0.5, 0.08, 0.05))
@@ -332,17 +354,26 @@ func build_luxury_ui():
 	btn_map_back.pressed.connect(on_home_pressed)
 	map_panel.add_child(btn_map_back)
 
+	var scroll = ScrollContainer.new()
+	scroll.position = Vector2(0, 115)
+	scroll.size = Vector2(720, 1485)
+	map_panel.add_child(scroll)
+
+	var map_content = Control.new()
+	map_content.custom_minimum_size = Vector2(720, 10650)
+	scroll.add_child(map_content)
+
 	var path_line = Line2D.new()
 	path_line.width = 16.0
 	path_line.default_color = Color(1.0, 0.84, 0.35, 0.85)
 	path_line.begin_cap_mode = Line2D.LINE_CAP_ROUND
 	path_line.end_cap_mode = Line2D.LINE_CAP_ROUND
-	map_panel.add_child(path_line)
+	map_content.add_child(path_line)
 
 	map_orbs.clear()
-	for lvl in range(1, 13):
+	for lvl in range(1, 101):
 		var row = float(lvl - 1)
-		var center = Vector2(360.0 + sin(row * 0.92) * 195.0, 1410.0 - row * 105.0)
+		var center = Vector2(360.0 + sin(row * 0.92) * 195.0, 10520.0 - row * 105.0)
 		path_line.add_point(center)
 
 		var orb = TextureButton.new()
@@ -353,9 +384,9 @@ func build_luxury_ui():
 		orb.size = Vector2(96, 96)
 		orb.position = center - Vector2(48, 48)
 		orb.pressed.connect(on_lvl_btn.bind(lvl))
-		map_panel.add_child(orb)
+		map_content.add_child(orb)
 
-		var num_lbl = make_lbl(Vector2(0, 24), 32, Color.WHITE)
+		var num_lbl = make_lbl(Vector2(0, 24), 28, Color.WHITE)
 		num_lbl.size = Vector2(96, 50)
 		num_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		num_lbl.text = str(lvl)
@@ -563,6 +594,7 @@ func on_home_pressed():
 
 func on_lvl_btn(lvl: int):
 	if lvl <= unlocked_level:
+		lives = 3
 		play_sfx(snd_tip)
 		start_level(lvl)
 
@@ -579,6 +611,7 @@ func on_shop_buy(idx: int, price: int):
 
 func on_next_lvl_pressed():
 	current_level += 1
+	lives = 3
 	if current_level > unlocked_level:
 		unlocked_level = current_level
 	play_sfx(snd_tip)
@@ -746,13 +779,23 @@ func _process(delta):
 				else:
 					lives -= 1
 					play_sfx(snd_tip)
-					lbl_banner.text = LangUI.tr_txt(lang, "short_shot")
-					state = State.MISS
+					if lives <= 0:
+						lives = 0
+						state = State.GAMEOVER
+						over_card.visible = true
+					else:
+						lbl_banner.text = LangUI.tr_txt(lang, "short_shot")
+						state = State.MISS
 			else:
 				lives -= 1
 				play_sfx(snd_tip)
-				lbl_banner.text = LangUI.tr_txt(lang, "missed")
-				state = State.MISS
+				if lives <= 0:
+					lives = 0
+					state = State.GAMEOVER
+					over_card.visible = true
+				else:
+					lbl_banner.text = LangUI.tr_txt(lang, "missed")
+					state = State.MISS
 
 	lbl_hud_lvl.text = LangUI.tr_txt(lang, "level") + ": " + str(current_level) + "  |  " + LangUI.tr_txt(lang, "coins") + ": " + str(coins)
 	lbl_hud_target.text = LangUI.tr_txt(lang, "target") + ": " + str(target_meters) + "m"
