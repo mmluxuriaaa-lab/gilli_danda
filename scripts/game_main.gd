@@ -7,7 +7,6 @@ var screen: Screen = Screen.HOME
 var state: State = State.GUCCHI_READY
 var lang: int = 0
 var paused: bool = false
-
 var music_on: bool = true
 var sfx_on: bool = true
 
@@ -17,25 +16,14 @@ var coins: int = 150
 var owned_bats = [true, false, false]
 var selected_bat: int = 0
 
+var team_size: int = 4
 var lives: int = 4
+var opp_wickets: int = 4
 var team_score: int = 0
+var opp_score: int = 0
 var innings: int = 1
 var player_bats_first: bool = true
-var opp_wickets: int = 4
-var team_size: int = 4
-var team_card: Panel
-var toss_card: Panel
-var lbl_toss_res: Label
-var btn_heads: Button
-var btn_tails: Button
-var btn_bat_first: Button
-var btn_field_first: Button
-var innings_card: Panel
-var lbl_innings_txt: Label
-var opp_score: int = 35
-var teammates: Array = []
 var best_dandas: int = 0
-var target_dandas: int = 25
 var measured_dandas: int = 0
 var power_acc: float = 0.0
 var combo_hits: int = 0
@@ -44,15 +32,13 @@ var bounce_count: int = 0
 var gilli_node: Node3D
 var danda_pivot: Node3D
 var batsman_node: Node3D
-var gucchi_pit: Node3D
 var gilli_vel: Vector3 = Vector3.ZERO
-var ring_node: MeshInstance3D
-var ring_collected: bool = false
 var target_gate: Node3D
 var sparkles: CPUParticles3D
 var cam: Camera3D
 var ui_font: FontVariation
 var fielders: Array = []
+var teammates: Array = []
 
 var snd_bg: AudioStreamPlayer
 var snd_tip: AudioStreamPlayer
@@ -65,6 +51,9 @@ var map_panel: Control
 var shop_panel: Control
 var hud_panel: Control
 var setting_modal: Control
+var team_card: Panel
+var toss_card: Panel
+var innings_card: Panel
 var win_card: Control
 var over_card: Control
 var map_scroll: ScrollContainer
@@ -92,6 +81,13 @@ var lbl_hud_info: Label
 var lbl_banner: Label
 var btn_hud_setting: Button
 var power_bar_fill: ColorRect
+
+var lbl_toss_res: Label
+var btn_heads: Button
+var btn_tails: Button
+var btn_bat_first: Button
+var btn_field_first: Button
+var lbl_innings_txt: Label
 
 var btn_set_music: Button
 var btn_set_sfx: Button
@@ -148,7 +144,7 @@ func setup_zen_audio():
 	snd_bg = AudioStreamPlayer.new()
 	var bg_stream: AudioStreamWAV = load("res://assets/audio/bg_sukoon.wav")
 	bg_stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
-	bg_stream.loop_end = int(44100 * 15.0)
+	bg_stream.loop_end = int(44100 * 16.0)
 	snd_bg.stream = bg_stream
 	snd_bg.volume_db = -6.0
 	add_child(snd_bg)
@@ -207,9 +203,7 @@ func setup_3d_objects():
 			tr.mesh = cm
 			tr.material_override = trunk_mat
 			tr.position = Vector3(x, 1.2, z)
-			tr.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 			add_child(tr)
-
 			for tier in range(3):
 				var lf = MeshInstance3D.new()
 				var cone = CylinderMesh.new()
@@ -219,7 +213,6 @@ func setup_3d_objects():
 				lf.mesh = cone
 				lf.material_override = leaf_mat
 				lf.position = Vector3(x, 2.5 + tier * 0.95, z)
-				lf.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 				add_child(lf)
 
 	var hut_wall = WorldBuilder.make_mat(Color(0.92, 0.85, 0.72), 0.8)
@@ -244,47 +237,22 @@ func setup_3d_objects():
 		roof.position = Vector3(hx, 3.2, hz)
 		add_child(roof)
 
-	gucchi_pit = WorldBuilder.create_gucchi_pit(self)
-
-	target_gate = Node3D.new()
-	add_child(target_gate)
-	var flag_mat = WorldBuilder.make_mat(Color(0.95, 0.25, 0.20), 0.3, 0.2, Color(0.5, 0.08, 0.05))
-	for sx in [-2.1, 2.1]:
-		var pole = MeshInstance3D.new()
-		var plm = CylinderMesh.new()
-		plm.top_radius = 0.07
-		plm.bottom_radius = 0.07
-		plm.height = 3.5
-		pole.mesh = plm
-		pole.material_override = WorldBuilder.make_mat(Color.GOLD, 0.2, 0.7)
-		pole.position = Vector3(sx, 1.75, 0)
-		target_gate.add_child(pole)
-	var banner = MeshInstance3D.new()
-	var bm = BoxMesh.new()
-	bm.size = Vector3(4.4, 0.50, 0.10)
-	banner.mesh = bm
-	banner.material_override = flag_mat
-	banner.position = Vector3(0, 3.3, 0)
-	target_gate.add_child(banner)
-
-	danda_pivot = WorldBuilder.create_polished_danda(self)
-	gilli_node = WorldBuilder.create_polished_gilli(self)
-	sparkles = WorldBuilder.create_golden_sparkles(self)
-
+	WorldBuilder.create_gucchi_pit(self)
 	batsman_node = WorldBuilder.create_fielder_3d(self, Color(0.98, 0.52, 0.08))
 	batsman_node.position = Vector3(-0.62, 0.0, 0.35)
 	batsman_node.rotation_degrees = Vector3(0, -18, 0)
+
 	for t_i in range(5):
 		var mate = WorldBuilder.create_fielder_3d(self, Color(0.98, 0.52, 0.08))
-		mate.position = Vector3(-2.6, 0.0, 1.5 + t_i * 1.4)
+		mate.position = Vector3(-2.6, 0.0, 1.4 + t_i * 1.2)
 		mate.rotation_degrees = Vector3(0, -75, 0)
-		add_child(mate)
 		teammates.append(mate)
 
-	ring_node = MeshInstance3D.new()
-	ring_node.visible = false
-	add_child(ring_node)
-
+	target_gate = Node3D.new()
+	add_child(target_gate)
+	danda_pivot = WorldBuilder.create_polished_danda(self)
+	gilli_node = WorldBuilder.create_polished_gilli(self)
+	sparkles = WorldBuilder.create_golden_sparkles(self)
 
 func make_lbl(pos: Vector2, sz: int, col: Color = Color.WHITE) -> Label:
 	var l = Label.new()
@@ -303,7 +271,7 @@ func build_luxury_ui():
 	layer.add_child(ui_root)
 
 	var glass_sb = StyleBoxFlat.new()
-	glass_sb.bg_color = Color(0.05, 0.11, 0.24, 0.90)
+	glass_sb.bg_color = Color(0.05, 0.11, 0.24, 0.92)
 	glass_sb.corner_radius_top_left = 32
 	glass_sb.corner_radius_top_right = 32
 	glass_sb.corner_radius_bottom_left = 32
@@ -393,7 +361,6 @@ func build_luxury_ui():
 		var row = float(lvl - 1)
 		var center = Vector2(360.0 + sin(row * 0.92) * 195.0, 10520.0 - row * 105.0)
 		path_line.add_point(center)
-
 		if (lvl - 1) % 5 == 0:
 			var z_idx = mini((lvl - 1) / 5, zone_names.size() - 1)
 			var z_lbl = make_lbl(Vector2(110, center.y - 82.0), 23, Color.GOLD)
@@ -401,7 +368,6 @@ func build_luxury_ui():
 			z_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			z_lbl.text = "★ " + zone_names[z_idx] + " ★"
 			map_content.add_child(z_lbl)
-
 		var orb = TextureButton.new()
 		orb.texture_normal = load("res://assets/ui/orb_open.png")
 		orb.texture_disabled = load("res://assets/ui/orb_lock.png")
@@ -411,13 +377,11 @@ func build_luxury_ui():
 		orb.position = center - Vector2(52, 52)
 		orb.pressed.connect(on_lvl_btn.bind(lvl))
 		map_content.add_child(orb)
-
 		var num_lbl = make_lbl(Vector2(0, 22), 28, Color.WHITE)
 		num_lbl.size = Vector2(104, 42)
 		num_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		num_lbl.text = str(lvl)
 		orb.add_child(num_lbl)
-
 		var star_lbl = make_lbl(Vector2(0, 56), 18, Color.YELLOW)
 		star_lbl.name = "Stars"
 		star_lbl.size = Vector2(104, 28)
@@ -429,15 +393,12 @@ func build_luxury_ui():
 	shop_panel = Control.new()
 	shop_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
 	ui_root.add_child(shop_panel)
-
 	var shop_bg = ColorRect.new()
 	shop_bg.color = Color(0.11, 0.07, 0.24, 0.97)
 	shop_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	shop_panel.add_child(shop_bg)
-
 	lbl_shop_title = make_lbl(Vector2(75, 55), 34, Color.GOLD)
 	shop_panel.add_child(lbl_shop_title)
-
 	var pills = ["res://assets/ui/pill_amber.png", "res://assets/ui/pill_emerald.png", "res://assets/ui/pill_ruby.png"]
 	var prices = [0, 200, 500]
 	shop_btns.clear()
@@ -446,7 +407,6 @@ func build_luxury_ui():
 		sbtn.pressed.connect(on_shop_buy.bind(i, prices[i]))
 		shop_panel.add_child(sbtn)
 		shop_btns.append(sbtn)
-
 	btn_shop_back = LangUI.make_pill_button("res://assets/ui/pill_ruby.png", ui_font, "", Vector2(185, 1320), Vector2(350, 86), 28)
 	btn_shop_back.pressed.connect(on_home_pressed)
 	shop_panel.add_child(btn_shop_back)
@@ -465,10 +425,8 @@ func build_luxury_ui():
 
 	lbl_hud_lvl = make_lbl(Vector2(26, 16), 30, Color.GOLD)
 	top_bar.add_child(lbl_hud_lvl)
-
 	lbl_hud_target = make_lbl(Vector2(26, 56), 25, Color.WHITE)
 	top_bar.add_child(lbl_hud_target)
-
 	lbl_hud_info = make_lbl(Vector2(26, 94), 24, Color.LIGHT_GREEN)
 	top_bar.add_child(lbl_hud_info)
 
@@ -499,18 +457,15 @@ func build_luxury_ui():
 	setting_modal.set_anchors_preset(Control.PRESET_FULL_RECT)
 	setting_modal.visible = false
 	ui_root.add_child(setting_modal)
-
 	var dim_bg = ColorRect.new()
 	dim_bg.color = Color(0.0, 0.0, 0.0, 0.65)
 	dim_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	setting_modal.add_child(dim_bg)
-
 	var set_card = Panel.new()
 	set_card.position = Vector2(65, 320)
 	set_card.size = Vector2(590, 760)
 	set_card.add_theme_stylebox_override("panel", glass_sb)
 	setting_modal.add_child(set_card)
-
 	var s_head = make_lbl(Vector2(215, 30), 40, Color.GOLD)
 	s_head.text = "Setting"
 	set_card.add_child(s_head)
@@ -518,22 +473,75 @@ func build_luxury_ui():
 	btn_set_music = LangUI.make_pill_button("res://assets/ui/pill_emerald.png", ui_font, "", Vector2(55, 120), Vector2(480, 88), 28)
 	btn_set_music.pressed.connect(on_toggle_music)
 	set_card.add_child(btn_set_music)
-
 	btn_set_sfx = LangUI.make_pill_button("res://assets/ui/pill_sapphire.png", ui_font, "", Vector2(55, 235), Vector2(480, 88), 28)
 	btn_set_sfx.pressed.connect(on_toggle_sfx)
 	set_card.add_child(btn_set_sfx)
-
 	btn_set_lang = LangUI.make_pill_button("res://assets/ui/pill_royal.png", ui_font, "", Vector2(55, 350), Vector2(480, 88), 28)
 	btn_set_lang.pressed.connect(on_cycle_lang)
 	set_card.add_child(btn_set_lang)
-
 	btn_set_home = LangUI.make_pill_button("res://assets/ui/pill_amber.png", ui_font, "", Vector2(55, 465), Vector2(480, 88), 28)
 	btn_set_home.pressed.connect(on_home_pressed)
 	set_card.add_child(btn_set_home)
-
 	btn_set_resume = LangUI.make_pill_button("res://assets/ui/pill_ruby.png", ui_font, "", Vector2(55, 580), Vector2(480, 88), 28)
 	btn_set_resume.pressed.connect(on_close_setting)
 	set_card.add_child(btn_set_resume)
+
+	team_card = Panel.new()
+	team_card.position = Vector2(55, 420)
+	team_card.size = Vector2(610, 420)
+	team_card.add_theme_stylebox_override("panel", glass_sb)
+	team_card.visible = false
+	ui_root.add_child(team_card)
+	var tm_head = make_lbl(Vector2(140, 35), 36, Color.GOLD)
+	tm_head.text = "टीम चुनें (SELECT TEAM)"
+	team_card.add_child(tm_head)
+	var b_4v4 = LangUI.make_pill_button("res://assets/ui/pill_emerald.png", ui_font, "4 बनाम 4  (4 VS 4)", Vector2(65, 145), Vector2(480, 96), 28)
+	b_4v4.pressed.connect(on_select_team_size.bind(4))
+	team_card.add_child(b_4v4)
+	var b_6v6 = LangUI.make_pill_button("res://assets/ui/pill_royal.png", ui_font, "6 बनाम 6  (6 VS 6)", Vector2(65, 275), Vector2(480, 96), 28)
+	b_6v6.pressed.connect(on_select_team_size.bind(6))
+	team_card.add_child(b_6v6)
+
+	toss_card = Panel.new()
+	toss_card.position = Vector2(55, 380)
+	toss_card.size = Vector2(610, 480)
+	toss_card.add_theme_stylebox_override("panel", glass_sb)
+	toss_card.visible = false
+	ui_root.add_child(toss_card)
+	var t_head = make_lbl(Vector2(165, 30), 38, Color.GOLD)
+	t_head.text = "मैच टॉस (TOSS)"
+	toss_card.add_child(t_head)
+	lbl_toss_res = make_lbl(Vector2(55, 115), 28, Color.WHITE)
+	lbl_toss_res.size = Vector2(500, 90)
+	lbl_toss_res.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	toss_card.add_child(lbl_toss_res)
+	btn_heads = LangUI.make_pill_button("res://assets/ui/pill_amber.png", ui_font, "हेड (HEADS)", Vector2(45, 240), Vector2(245, 92), 26)
+	btn_heads.pressed.connect(on_toss_pick.bind(0))
+	toss_card.add_child(btn_heads)
+	btn_tails = LangUI.make_pill_button("res://assets/ui/pill_sapphire.png", ui_font, "टेल (TAILS)", Vector2(320, 240), Vector2(245, 92), 26)
+	btn_tails.pressed.connect(on_toss_pick.bind(1))
+	toss_card.add_child(btn_tails)
+	btn_bat_first = LangUI.make_pill_button("res://assets/ui/pill_emerald.png", ui_font, "पहले बैटिंग करें", Vector2(45, 355), Vector2(245, 92), 24)
+	btn_bat_first.pressed.connect(on_choose_innings.bind(true))
+	toss_card.add_child(btn_bat_first)
+	btn_field_first = LangUI.make_pill_button("res://assets/ui/pill_royal.png", ui_font, "पहले फील्डिंग करें", Vector2(320, 355), Vector2(245, 92), 24)
+	btn_field_first.pressed.connect(on_choose_innings.bind(false))
+	toss_card.add_child(btn_field_first)
+
+	innings_card = Panel.new()
+	innings_card.position = Vector2(60, 440)
+	innings_card.size = Vector2(600, 400)
+	innings_card.add_theme_stylebox_override("panel", glass_sb)
+	innings_card.visible = false
+	ui_root.add_child(innings_card)
+	var in_head = make_lbl(Vector2(130, 35), 36, Color.GOLD)
+	in_head.text = "पहली पारी समाप्त!"
+	innings_card.add_child(in_head)
+	lbl_innings_txt = make_lbl(Vector2(65, 125), 28, Color.WHITE)
+	innings_card.add_child(lbl_innings_txt)
+	var b_chase = LangUI.make_pill_button("res://assets/ui/pill_emerald.png", ui_font, "दूसरी पारी शुरू करें", Vector2(65, 275), Vector2(470, 90), 26)
+	b_chase.pressed.connect(on_start_chase_pressed)
+	innings_card.add_child(b_chase)
 
 	win_card = Panel.new()
 	win_card.position = Vector2(60, 420)
@@ -541,12 +549,10 @@ func build_luxury_ui():
 	win_card.add_theme_stylebox_override("panel", glass_sb)
 	win_card.visible = false
 	ui_root.add_child(win_card)
-
 	lbl_win_title = make_lbl(Vector2(75, 35), 36, Color.GOLD)
 	win_card.add_child(lbl_win_title)
 	lbl_win_details = make_lbl(Vector2(75, 130), 28, Color.WHITE)
 	win_card.add_child(lbl_win_details)
-
 	btn_next_lvl = LangUI.make_pill_button("res://assets/ui/pill_emerald.png", ui_font, "", Vector2(75, 320), Vector2(450, 92), 28)
 	btn_next_lvl.pressed.connect(on_next_lvl_pressed)
 	win_card.add_child(btn_next_lvl)
@@ -557,84 +563,11 @@ func build_luxury_ui():
 	over_card.add_theme_stylebox_override("panel", glass_sb)
 	over_card.visible = false
 	ui_root.add_child(over_card)
-
 	lbl_over_title = make_lbl(Vector2(175, 55), 40, Color.TOMATO)
 	over_card.add_child(lbl_over_title)
 	btn_retry = LangUI.make_pill_button("res://assets/ui/pill_amber.png", ui_font, "", Vector2(100, 210), Vector2(400, 90), 28)
 	btn_retry.pressed.connect(on_retry_pressed)
 	over_card.add_child(btn_retry)
-
-	innings_card = Panel.new()
-	innings_card.position = Vector2(60, 440)
-	innings_card.size = Vector2(600, 400)
-	innings_card.add_theme_stylebox_override("panel", glass_sb)
-	innings_card.visible = false
-	ui_root.add_child(innings_card)
-
-	var in_head = make_lbl(Vector2(130, 35), 36, Color.GOLD)
-	in_head.text = "पहली पारी समाप्त!"
-	innings_card.add_child(in_head)
-
-	lbl_innings_txt = make_lbl(Vector2(65, 125), 28, Color.WHITE)
-	innings_card.add_child(lbl_innings_txt)
-
-	var b_chase = LangUI.make_pill_button("res://assets/ui/pill_emerald.png", ui_font, "अब आपकी बैटिंग शुरू करें", Vector2(65, 275), Vector2(470, 90), 26)
-	b_chase.pressed.connect(on_start_chase_pressed)
-	innings_card.add_child(b_chase)
-
-	toss_card = Panel.new()
-	toss_card.position = Vector2(55, 380)
-	toss_card.size = Vector2(610, 480)
-	toss_card.add_theme_stylebox_override("panel", glass_sb)
-	toss_card.visible = false
-	ui_root.add_child(toss_card)
-
-	var t_head = make_lbl(Vector2(165, 30), 38, Color.GOLD)
-	t_head.text = "मैच टॉस (TOSS)"
-	toss_card.add_child(t_head)
-
-	lbl_toss_res = make_lbl(Vector2(55, 115), 28, Color.WHITE)
-	lbl_toss_res.size = Vector2(500, 90)
-	lbl_toss_res.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl_toss_res.text = "सिक्का उछालें: हेड या टेल चुनें!"
-	toss_card.add_child(lbl_toss_res)
-
-	btn_heads = LangUI.make_pill_button("res://assets/ui/pill_amber.png", ui_font, "हेड (HEADS)", Vector2(45, 240), Vector2(245, 92), 26)
-	btn_heads.pressed.connect(on_toss_pick.bind(0))
-	toss_card.add_child(btn_heads)
-
-	btn_tails = LangUI.make_pill_button("res://assets/ui/pill_sapphire.png", ui_font, "टेल (TAILS)", Vector2(320, 240), Vector2(245, 92), 26)
-	btn_tails.pressed.connect(on_toss_pick.bind(1))
-	toss_card.add_child(btn_tails)
-
-	btn_bat_first = LangUI.make_pill_button("res://assets/ui/pill_emerald.png", ui_font, "पहले बैटिंग करें", Vector2(45, 355), Vector2(245, 92), 24)
-	btn_bat_first.visible = false
-	btn_bat_first.pressed.connect(on_choose_innings.bind(true))
-	toss_card.add_child(btn_bat_first)
-
-	btn_field_first = LangUI.make_pill_button("res://assets/ui/pill_royal.png", ui_font, "पहले फील्डिंग करें", Vector2(320, 355), Vector2(245, 92), 24)
-	btn_field_first.visible = false
-	btn_field_first.pressed.connect(on_choose_innings.bind(false))
-	toss_card.add_child(btn_field_first)
-
-	team_card = Panel.new()
-	team_card.position = Vector2(55, 420)
-	team_card.size = Vector2(610, 420)
-	team_card.add_theme_stylebox_override("panel", glass_sb)
-	team_card.visible = false
-	ui_root.add_child(team_card)
-
-	var tm_head = make_lbl(Vector2(140, 35), 36, Color.GOLD)
-	tm_head.text = "टीम चुनें (SELECT TEAM)"
-	team_card.add_child(tm_head)
-
-	var b_4v4 = LangUI.make_pill_button("res://assets/ui/pill_emerald.png", ui_font, "4 बनाम 4  (4 VS 4)", Vector2(65, 145), Vector2(480, 96), 28)
-	b_4v4.pressed.connect(on_select_team_size.bind(4))
-	team_card.add_child(b_4v4)
-
-	var b_6v6 = LangUI.make_pill_button("res://assets/ui/pill_royal.png", ui_font, "6 बनाम 6  (6 VS 6)", Vector2(65, 275), Vector2(480, 96), 28)
-	b_6v6.pressed.connect(on_select_team_size.bind(6))
-	team_card.add_child(b_6v6)
 
 func on_cycle_lang():
 	lang = (lang + 1) % 3
@@ -663,12 +596,16 @@ func on_toggle_sfx():
 	sfx_on = !sfx_on
 	refresh_ui_texts()
 
-func on_play_pressed():
+func on_select_team_size(sz: int):
 	play_sfx(snd_tip)
-	lives = team_size
-	team_score = 0
+	team_size = sz
+	team_card.visible = false
 	current_level = unlocked_level
 	start_level(current_level)
+
+func on_play_pressed():
+	play_sfx(snd_tip)
+	team_card.visible = true
 
 func on_map_pressed():
 	play_sfx(snd_tip)
@@ -681,9 +618,8 @@ func on_shop_pressed():
 func on_reset_pressed():
 	unlocked_level = 1
 	current_level = 1
-	lives = team_size
 	play_sfx(snd_tip)
-	start_level(1)
+	team_card.visible = true
 
 func on_exit_pressed():
 	get_tree().quit()
@@ -691,13 +627,16 @@ func on_exit_pressed():
 func on_home_pressed():
 	paused = false
 	setting_modal.visible = false
+	team_card.visible = false
+	toss_card.visible = false
+	innings_card.visible = false
 	play_sfx(snd_tip)
 	switch_screen(Screen.HOME)
 
 func on_lvl_btn(lvl: int):
 	if lvl <= unlocked_level:
 		play_sfx(snd_tip)
-		lives = team_size
+		current_level = lvl
 		start_level(lvl)
 
 func on_shop_buy(idx: int, price: int):
@@ -712,19 +651,47 @@ func on_shop_buy(idx: int, price: int):
 	refresh_ui_texts()
 
 func on_next_lvl_pressed():
-	team_score = 0
 	current_level += 1
 	if current_level > unlocked_level:
 		unlocked_level = current_level
-	lives = team_size
 	play_sfx(snd_tip)
 	start_level(current_level)
 
 func on_retry_pressed():
-	lives = team_size
-	team_score = 0
 	play_sfx(snd_tip)
 	start_level(current_level)
+
+func on_toss_pick(pick: int):
+	play_sfx(snd_tip)
+	btn_heads.visible = false
+	btn_tails.visible = false
+	if pick == (randi() % 2):
+		lbl_toss_res.text = "आप टॉस जीत गए!\nपहले क्या चुनेंगे?"
+		btn_bat_first.visible = true
+		btn_field_first.visible = true
+	else:
+		play_sfx(snd_win)
+		var ai_bat = (randi() % 2 == 0)
+		lbl_toss_res.text = "विपक्षी टीम ने टॉस जीता!\n" + ("वे पहले बैटिंग करेंगे।" if ai_bat else "वे पहले फील्डिंग करेंगे।")
+		await get_tree().create_timer(1.4).timeout
+		on_choose_innings(not ai_bat)
+
+func on_choose_innings(bat_first: bool):
+	play_sfx(snd_win)
+	player_bats_first = bat_first
+	toss_card.visible = false
+	innings = 1
+	team_score = 0
+	opp_score = 0
+	lives = team_size
+	opp_wickets = team_size
+	setup_round_positions()
+
+func on_start_chase_pressed():
+	innings = 2
+	innings_card.visible = false
+	play_sfx(snd_tip)
+	setup_round_positions()
 
 func switch_screen(s: Screen):
 	screen = s
@@ -740,7 +707,6 @@ func switch_screen(s: Screen):
 	if s == Screen.MAP and map_scroll:
 		map_scroll.set_deferred("scroll_vertical", 9500)
 	if s != Screen.PLAY:
-		ring_node.visible = false
 		cam.position = Vector3(1.15, 2.1, -3.8)
 		cam.look_at(Vector3(0.0, 1.0, 10.0), Vector3.UP)
 
@@ -748,7 +714,6 @@ func refresh_ui_texts():
 	var lang_names = ["भाषा: हिन्दी", "Lang: English", "ભાષા: ગુજરાતી"]
 	btn_lang_home.text = lang_names[lang]
 	btn_set_lang.text = lang_names[lang]
-
 	lbl_title.text = LangUI.tr_txt(lang, "title")
 	lbl_home_stats.text = LangUI.tr_txt(lang, "coins") + ": " + str(coins) + "  |  " + LangUI.tr_txt(lang, "best") + ": " + str(best_dandas)
 	btn_play.text = LangUI.tr_txt(lang, "play")
@@ -756,7 +721,6 @@ func refresh_ui_texts():
 	btn_shop.text = LangUI.tr_txt(lang, "shop")
 	btn_reset.text = LangUI.tr_txt(lang, "reset")
 	btn_exit.text = LangUI.tr_txt(lang, "exit")
-
 	lbl_map_title.text = LangUI.tr_txt(lang, "map_title")
 	btn_map_back.text = LangUI.tr_txt(lang, "back")
 	for i in range(map_orbs.size()):
@@ -764,59 +728,22 @@ func refresh_ui_texts():
 		var st = map_orbs[i].get_node_or_null("Stars")
 		if st:
 			st.visible = ((i + 1) < unlocked_level)
-
 	lbl_shop_title.text = LangUI.tr_txt(lang, "shop") + "  |  " + LangUI.tr_txt(lang, "coins") + ": " + str(coins)
 	btn_shop_back.text = LangUI.tr_txt(lang, "back")
 	var bat_keys = ["bat0", "bat1", "bat2"]
 	var bat_prices = [0, 200, 500]
 	for i in range(3):
-		var tag = ""
-		if selected_bat == i:
-			tag = " [✓]"
-		elif not owned_bats[i]:
-			tag = " (" + str(bat_prices[i]) + ")"
+		var tag = " [✓]" if selected_bat == i else ("" if owned_bats[i] else " (" + str(bat_prices[i]) + ")")
 		shop_btns[i].text = LangUI.tr_txt(lang, bat_keys[i]) + tag
-
 	btn_hud_setting.text = LangUI.tr_txt(lang, "setting")
 	btn_set_music.text = LangUI.tr_txt(lang, "music_on" if music_on else "music_off")
 	btn_set_sfx.text = LangUI.tr_txt(lang, "sfx_on" if sfx_on else "sfx_off")
 	btn_set_home.text = LangUI.tr_txt(lang, "home")
 	btn_set_resume.text = LangUI.tr_txt(lang, "resume")
-
 	lbl_win_title.text = LangUI.tr_txt(lang, "win_title")
 	btn_next_lvl.text = LangUI.tr_txt(lang, "next_lvl")
 	lbl_over_title.text = LangUI.tr_txt(lang, "game_over")
 	btn_retry.text = LangUI.tr_txt(lang, "retry")
-
-
-
-func on_toss_pick(pick: int):
-	play_sfx(snd_tip)
-	btn_heads.visible = false
-	btn_tails.visible = false
-	var coin_side = randi() % 2
-	if pick == coin_side:
-		lbl_toss_res.text = "आप टॉस जीत गए!\nपहले क्या चुनेंगे?"
-		btn_bat_first.visible = true
-		btn_field_first.visible = true
-	else:
-		play_sfx(snd_win)
-		var ai_bat = (randi() % 2 == 0)
-		lbl_toss_res.text = "विपक्षी टीम ने टॉस जीता!\n" + ("वे पहले बैटिंग करेंगे।" if ai_bat else "वे पहले फील्डिंग करेंगे।")
-		await get_tree().create_timer(1.5).timeout
-		on_choose_innings(not ai_bat)
-
-func on_choose_innings(bat_first: bool):
-	play_sfx(snd_win)
-	player_bats_first = bat_first
-	toss_card.visible = false
-	innings = 1
-	team_score = 0
-	opp_score = 0
-	lives = team_size
-	opp_wickets = team_size
-	setup_round_positions()
-
 
 func setup_round_positions():
 	state = State.GUCCHI_READY
@@ -827,70 +754,46 @@ func setup_round_positions():
 	gilli_vel = Vector3.ZERO
 	danda_pivot.position = Vector3(0.0, 0.06, 0.35)
 	danda_pivot.rotation_degrees = Vector3(72, 0, 0)
-	var is_player_batting = (innings == 1 and player_bats_first) or (innings == 2 and not player_bats_first)
-	lbl_banner.text = LangUI.tr_txt(lang, "step1_gucchi") if is_player_batting else "विपक्षी बैटिंग: टॉस/शॉट देखने के लिए टैप करें!"
-
-func on_start_chase_pressed():
-	innings = 2
-	innings_card.visible = false
-	play_sfx(snd_tip)
-	setup_round_positions()
+	batsman_node.rotation_degrees = Vector3(0, -18, 0)
+	var is_bat = (innings == 1 and player_bats_first) or (innings == 2 and not player_bats_first)
+	lbl_banner.text = LangUI.tr_txt(lang, "step1_gucchi") if is_bat else "विपक्षी बैटिंग: शॉट के लिए टैप करें!"
 
 func start_level(lvl: int):
-	for idx in range(teammates.size()):
-		teammates[idx].visible = (idx < team_size - 1)
 	current_level = lvl
 	innings = 1
 	team_score = 0
 	opp_score = 0
 	lives = team_size
 	opp_wickets = team_size
-	if innings_card:
-		innings_card.visible = false
-	if toss_card:
-		toss_card.visible = true
-		lbl_toss_res.text = "सिक्का उछालें: हेड या टेल चुनें!"
-		btn_heads.visible = true
-		btn_tails.visible = true
-		btn_bat_first.visible = false
-		btn_field_first.visible = false
-	state = State.GUCCHI_READY
-	combo_hits = 0
-	bounce_count = 0
-	opp_score = 30 + current_level * 10
-	target_dandas = opp_score
-	target_gate.position = Vector3(0, 0, float(target_dandas) * 1.15)
-	gilli_node.position = Vector3(0.0, 0.08, 0.45)
-	gilli_node.rotation = Vector3.ZERO
-	gilli_vel = Vector3.ZERO
-	danda_pivot.position = Vector3(0.0, 0.06, 0.35)
-	danda_pivot.rotation_degrees = Vector3(72, 0, 0)
-	batsman_node.rotation_degrees = Vector3(0, -18, 0)
-	ring_collected = false
-	ring_node.visible = false
-	ring_node.position = Vector3(0.0, 2.8, float(target_dandas) * 0.65)
+	for idx in range(teammates.size()):
+		teammates[idx].visible = (idx < team_size - 1)
 	for f in fielders:
 		f.queue_free()
 	fielders.clear()
-	var f_count = team_size
-	for i in range(f_count):
+	for i in range(team_size):
 		var f_node = WorldBuilder.create_fielder_3d(self, Color(0.88, 0.22, 0.25))
-		var lane = -1.25 if i % 2 == 0 else 1.25
-		f_node.position = Vector3(lane, 0.0, 11.0 + i * 7.5)
+		var lane = -1.35 if i % 2 == 0 else 1.35
+		f_node.position = Vector3(lane, 0.0, 10.0 + i * 5.8)
 		fielders.append(f_node)
-	lbl_banner.text = LangUI.tr_txt(lang, "step1_gucchi")
 	switch_screen(Screen.PLAY)
+	toss_card.visible = true
+	lbl_toss_res.text = "सिक्का उछालें: हेड या टेल चुनें!"
+	btn_heads.visible = true
+	btn_tails.visible = true
+	btn_bat_first.visible = false
+	btn_field_first.visible = false
 
 func _input(event):
 	if screen != Screen.PLAY or paused:
 		return
-	if (team_card and team_card.visible) or (toss_card and toss_card.visible) or (innings_card and innings_card.visible) or (win_card and win_card.visible) or (over_card and over_card.visible):
+	if team_card.visible or toss_card.visible or innings_card.visible or win_card.visible or over_card.visible:
 		return
 	var is_tap = (event is InputEventScreenTouch and event.pressed) or (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT)
 	if not is_tap or event.position.y < 180.0:
 		return
-	var is_player_batting = (innings == 1 and player_bats_first) or (innings == 2 and not player_bats_first)
-	if state == State.GUCCHI_READY and not is_player_batting:
+
+	var is_bat = (innings == 1 and player_bats_first) or (innings == 2 and not player_bats_first)
+	if state == State.GUCCHI_READY and not is_bat:
 		play_sfx(snd_hit)
 		sparkles.position = gilli_node.position
 		sparkles.restart()
@@ -944,9 +847,21 @@ func _input(event):
 			lbl_banner.text = str(combo_hits + 1) + "X " + LangUI.tr_txt(lang, "step3_hit")
 			state = State.STRIKE_FLY
 	elif state == State.OUT_PHASE:
-		if lives <= 0:
-			state = State.GAMEOVER
-			over_card.visible = true
+		var cur_wickets = lives if is_bat else opp_wickets
+		if cur_wickets <= 0:
+			if innings == 1:
+				var done_sc = team_score if is_bat else opp_score
+				lbl_innings_txt.text = "पहली पारी समाप्त: " + str(done_sc) + " डंडे!\nअब दूसरी टीम की बारी।"
+				innings_card.visible = true
+			else:
+				if team_score >= opp_score:
+					coins += 50 + current_level * 8
+					play_sfx(snd_win)
+					lbl_win_details.text = "आपकी टीम जीत गई! (" + str(team_score) + " vs " + str(opp_score) + ")\n" + LangUI.tr_txt(lang, "coins") + ": " + str(coins)
+					win_card.visible = true
+				else:
+					lbl_over_title.text = "विपक्षी टीम जीत गई!"
+					over_card.visible = true
 		else:
 			setup_round_positions()
 
@@ -954,9 +869,6 @@ func _process(delta):
 	if screen != Screen.PLAY or paused:
 		return
 	var dt = minf(delta, 0.05)
-	ring_node.rotate_y(2.2 * dt)
-	if not ring_collected:
-		ring_node.position.x = sin(Time.get_ticks_msec() * 0.0025) * 1.35
 
 	if state == State.GUCCHI_READY or state == State.DHAR_READY:
 		power_acc = 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.005)
@@ -973,7 +885,6 @@ func _process(delta):
 		gilli_node.rotate_x(12.0 * dt)
 		cam.position = cam.position.lerp(Vector3(0.8, 2.4, gilli_node.position.z - 5.5), 7.0 * dt)
 		cam.look_at(gilli_node.position + Vector3(0, 0.4, 6.0), Vector3.UP)
-
 		for f in fielders:
 			if gilli_node.position.distance_to(f.position + Vector3(0, 1.3, 0)) < 1.15:
 				lives -= 1
@@ -981,7 +892,6 @@ func _process(delta):
 				lbl_banner.text = LangUI.tr_txt(lang, "caught_out")
 				state = State.OUT_PHASE
 				return
-
 		if gilli_node.position.y <= 0.10:
 			gilli_node.position.y = 0.10
 			danda_pivot.position = Vector3(0.0, 0.06, 0.05)
@@ -999,7 +909,6 @@ func _process(delta):
 		gilli_node.rotate_y(16.0 * dt)
 		cam.position = cam.position.lerp(Vector3(1.1, 2.2, -3.6), 8.0 * dt)
 		cam.look_at(Vector3(0.0, 0.5, 1.5), Vector3.UP)
-
 		if gilli_node.position.z <= 0.25:
 			if abs(gilli_node.position.x) < 0.38:
 				lives -= 1
@@ -1034,16 +943,6 @@ func _process(delta):
 		cam.position = cam.position.lerp(target_cam, 7.0 * dt)
 		cam.look_at(gilli_node.position + Vector3(0, 0.3, 8.0), Vector3.UP)
 
-		if not ring_collected and gilli_node.position.distance_to(ring_node.position) < 1.8:
-			ring_collected = true
-			ring_node.visible = false
-			sparkles.position = ring_node.position
-			sparkles.restart()
-			sparkles.emitting = true
-			play_sfx(snd_win)
-			coins += 50
-			lbl_banner.text = LangUI.tr_txt(lang, "ring_bonus")
-
 		if gilli_node.position.y <= 0.08:
 			gilli_node.position.y = 0.08
 			gilli_node.rotation = Vector3(0.0, gilli_node.rotation.y, 0.0)
@@ -1062,21 +961,42 @@ func _process(delta):
 				gilli_node.position.y = 0.06
 				gilli_node.rotation = Vector3(0.0, gilli_node.rotation.y, 0.0)
 				measured_dandas = maxi(int(gilli_node.position.z / 1.15), 1)
-				team_score += measured_dandas
-				if measured_dandas > best_dandas:
-					best_dandas = measured_dandas
-				if team_score > opp_score:
-					coins += 50 + current_level * 8
-					play_sfx(snd_win)
-					lbl_win_details.text = "आपकी टीम: " + str(team_score) + "  VS  विपक्षी: " + str(opp_score) + "\n" + LangUI.tr_txt(lang, "coins") + ": " + str(coins)
-					win_card.visible = true
-					state = State.WIN
+				var is_bat = (innings == 1 and player_bats_first) or (innings == 2 and not player_bats_first)
+				if is_bat:
+					team_score += measured_dandas
+					if measured_dandas > best_dandas:
+						best_dandas = measured_dandas
+					if innings == 2 and team_score > opp_score:
+						coins += 50 + current_level * 8
+						play_sfx(snd_win)
+						lbl_win_details.text = "आपकी टीम जीत गई! (" + str(team_score) + " vs " + str(opp_score) + ")\n" + LangUI.tr_txt(lang, "coins") + ": " + str(coins)
+						win_card.visible = true
+						state = State.WIN
+					else:
+						play_sfx(snd_win)
+						lbl_banner.text = "आपकी टीम: +" + str(measured_dandas) + " डंडे! (टैप करें)"
+						state = State.OUT_PHASE
 				else:
-					play_sfx(snd_win)
-					lbl_banner.text = "+" + str(measured_dandas) + " डंडे जुड़े! कुल: " + str(team_score) + "/" + str(opp_score + 1)
-					state = State.OUT_PHASE
+					var caught = false
+					for f in fielders:
+						if gilli_node.position.distance_to(f.position) < 2.2:
+							caught = true
+							break
+					if caught:
+						opp_wickets -= 1
+						play_sfx(snd_win)
+						lbl_banner.text = "कैच आउट! विपक्षी खिलाड़ी आउट! (" + str(opp_wickets) + " बाकी)"
+					else:
+						opp_score += measured_dandas
+						lbl_banner.text = "विपक्षी टीम: +" + str(measured_dandas) + " डंडे! (टैप करें)"
+					if innings == 2 and opp_score > team_score:
+						lbl_over_title.text = "विपक्षी टीम जीत गई!"
+						over_card.visible = true
+						state = State.GAMEOVER
+					else:
+						state = State.OUT_PHASE
 
 	var cur_dandas = maxi(int(gilli_node.position.z / 1.15), 0)
 	lbl_hud_lvl.text = LangUI.tr_txt(lang, "level") + ": " + str(current_level) + "  |  " + LangUI.tr_txt(lang, "coins") + ": " + str(coins)
 	lbl_hud_target.text = "आपकी टीम: " + str(team_score) + "  VS  विपक्षी: " + str(opp_score)
-	lbl_hud_info.text = "बाकी खिलाड़ी: " + str(lives) + "/" + str(team_size)  |  शॉट: " + str(cur_dandas) + " " + LangUI.tr_txt(lang, "danda_unit")
+	lbl_hud_info.text = "विकेट: " + str(lives) + "/" + str(team_size) + "  |  शॉट: " + str(cur_dandas) + " " + LangUI.tr_txt(lang, "danda_unit")
