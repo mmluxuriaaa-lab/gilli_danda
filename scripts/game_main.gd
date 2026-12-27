@@ -697,13 +697,13 @@ func on_next_lvl_pressed():
 		unlocked_level = current_level
 	lives = 4
 	play_sfx(snd_tip)
-	setup_round_positions()
+	start_level(current_level)
 
 func on_retry_pressed():
 	lives = 4
 	team_score = 0
 	play_sfx(snd_tip)
-	setup_round_positions()
+	start_level(current_level)
 
 func switch_screen(s: Screen):
 	screen = s
