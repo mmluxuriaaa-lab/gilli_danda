@@ -15,8 +15,6 @@ var sfx_on: bool = true
 var unlocked_level: int = 1
 var current_level: int = 1
 var coins: int = 150
-var diamonds: int = 25
-var swipe_dir_x: float = 0.0
 var owned_bats = [true, false, false]
 var selected_bat: int = 0
 
@@ -881,8 +879,8 @@ func _input(event):
 		else:
 			var combo_mult = 1.0 + (combo_hits * 0.25)
 			var bat_mult = (1.0 + selected_bat * 0.25) * combo_mult
-			var aim_x = clamp((swipe_start.x - event.position.x) / 160.0, -1.0, 1.0) * 3.8
-			gilli_vel = Vector3(aim_x, (10.5 * power_acc + 5.5) * bat_mult, (28.0 * power_acc + 15.0) * bat_mult)
+			var aim_x = clamp((event.position.x - 360.0) / 360.0, -0.5, 0.5) * 2.0
+			gilli_vel = Vector3(aim_x, (10.5 * power_acc + 5.5) * bat_mult, (29.0 * power_acc + 16.0) * bat_mult)
 			danda_pivot.rotation_degrees = Vector3(65, 25, 15)
 			batsman_node.rotation_degrees = Vector3(0, -55, 0)
 			bounce_count = 0
@@ -898,7 +896,6 @@ func _input(event):
 			else:
 				if team_score >= opp_score:
 					coins += 50 + current_level * 8
-					diamonds += 3
 					play_sfx(snd_win)
 					lbl_win_details.text = "आपकी टीम जीत गई! (" + str(team_score) + " vs " + str(opp_score) + ")\n" + LangUI.tr_txt(lang, "coins") + ": " + str(coins)
 					win_card.visible = true
@@ -931,7 +928,7 @@ func _process(delta):
 		cam.position = cam.position.lerp(Vector3(0.8, 2.4, gilli_node.position.z - 5.5), 7.0 * dt)
 		cam.look_at(gilli_node.position + Vector3(0, 0.4, 6.0), Vector3.UP)
 		for f in fielders:
-			if gilli_node.position.distance_to(f.position + Vector3(0, 1.3, 0)) < 0.70:
+			if gilli_node.position.distance_to(f.position + Vector3(0, 1.3, 0)) < 0.68:
 				lives -= 1
 				play_sfx(snd_tip)
 				lbl_banner.text = LangUI.tr_txt(lang, "caught_out")
@@ -955,7 +952,7 @@ func _process(delta):
 		cam.position = cam.position.lerp(Vector3(1.1, 2.2, -3.6), 8.0 * dt)
 		cam.look_at(Vector3(0.0, 0.5, 1.5), Vector3.UP)
 		if gilli_node.position.z <= 0.25:
-			if abs(gilli_node.position.x) < 0.20:
+			if abs(gilli_node.position.x) < 0.18:
 				lives -= 1
 				play_sfx(snd_hit)
 				lbl_banner.text = LangUI.tr_txt(lang, "throw_out")
@@ -1013,7 +1010,6 @@ func _process(delta):
 						best_dandas = measured_dandas
 					if innings == 2 and team_score > opp_score:
 						coins += 50 + current_level * 8
-					diamonds += 3
 						play_sfx(snd_win)
 						lbl_win_details.text = "आपकी टीम जीत गई! (" + str(team_score) + " vs " + str(opp_score) + ")\n" + LangUI.tr_txt(lang, "coins") + ": " + str(coins)
 						win_card.visible = true
