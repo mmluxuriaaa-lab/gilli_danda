@@ -17,7 +17,10 @@ var coins: int = 150
 var owned_bats = [true, false, false]
 var selected_bat: int = 0
 
-var lives: int = 3
+var lives: int = 4
+var team_score: int = 0
+var opp_score: int = 35
+var teammates: Array = []
 var best_dandas: int = 0
 var target_dandas: int = 25
 var measured_dandas: int = 0
@@ -258,6 +261,12 @@ func setup_3d_objects():
 	batsman_node = WorldBuilder.create_fielder_3d(self, Color(0.98, 0.52, 0.08))
 	batsman_node.position = Vector3(-0.62, 0.0, 0.35)
 	batsman_node.rotation_degrees = Vector3(0, -18, 0)
+	for t_i in range(3):
+		var mate = WorldBuilder.create_fielder_3d(self, Color(0.98, 0.52, 0.08))
+		mate.position = Vector3(-2.6, 0.0, 1.5 + t_i * 1.4)
+		mate.rotation_degrees = Vector3(0, -75, 0)
+		add_child(mate)
+		teammates.append(mate)
 
 	ring_node = MeshInstance3D.new()
 	ring_node.visible = false
@@ -547,7 +556,8 @@ func on_toggle_sfx():
 
 func on_play_pressed():
 	play_sfx(snd_tip)
-	lives = 3
+	lives = 4
+	team_score = 0
 	current_level = unlocked_level
 	start_level(current_level)
 
@@ -562,7 +572,7 @@ func on_shop_pressed():
 func on_reset_pressed():
 	unlocked_level = 1
 	current_level = 1
-	lives = 3
+	lives = 4
 	play_sfx(snd_tip)
 	start_level(1)
 
@@ -578,7 +588,7 @@ func on_home_pressed():
 func on_lvl_btn(lvl: int):
 	if lvl <= unlocked_level:
 		play_sfx(snd_tip)
-		lives = 3
+		lives = 4
 		start_level(lvl)
 
 func on_shop_buy(idx: int, price: int):
@@ -593,15 +603,17 @@ func on_shop_buy(idx: int, price: int):
 	refresh_ui_texts()
 
 func on_next_lvl_pressed():
+	team_score = 0
 	current_level += 1
 	if current_level > unlocked_level:
 		unlocked_level = current_level
-	lives = 3
+	lives = 4
 	play_sfx(snd_tip)
 	start_level(current_level)
 
 func on_retry_pressed():
-	lives = 3
+	lives = 4
+	team_score = 0
 	play_sfx(snd_tip)
 	start_level(current_level)
 
@@ -670,7 +682,8 @@ func start_level(lvl: int):
 	state = State.GUCCHI_READY
 	combo_hits = 0
 	bounce_count = 0
-	target_dandas = 25 + current_level * 8
+	opp_score = 30 + current_level * 10
+	target_dandas = opp_score
 	target_gate.position = Vector3(0, 0, float(target_dandas) * 1.15)
 	gilli_node.position = Vector3(0.0, 0.08, 0.45)
 	gilli_node.rotation = Vector3.ZERO
@@ -684,7 +697,7 @@ func start_level(lvl: int):
 	for f in fielders:
 		f.queue_free()
 	fielders.clear()
-	var f_count = mini(1 + current_level / 3, 3)
+	var f_count = 4
 	for i in range(f_count):
 		var f_node = WorldBuilder.create_fielder_3d(self, Color(0.88, 0.22, 0.25))
 		var lane = -1.25 if i % 2 == 0 else 1.25
@@ -857,22 +870,21 @@ func _process(delta):
 				gilli_node.position.y = 0.06
 				gilli_node.rotation = Vector3(0.0, gilli_node.rotation.y, 0.0)
 				measured_dandas = maxi(int(gilli_node.position.z / 1.15), 1)
-				if measured_dandas >= target_dandas:
-					var bonus = 50 if ring_collected else 0
-					coins += 40 + current_level * 5 + bonus
-					if measured_dandas > best_dandas:
-						best_dandas = measured_dandas
+				team_score += measured_dandas
+				if measured_dandas > best_dandas:
+					best_dandas = measured_dandas
+				if team_score > opp_score:
+					coins += 50 + current_level * 8
 					play_sfx(snd_win)
-					lbl_win_details.text = LangUI.tr_txt(lang, "best") + ": " + str(measured_dandas) + " " + LangUI.tr_txt(lang, "danda_unit") + "  |  " + LangUI.tr_txt(lang, "coins") + ": " + str(coins)
+					lbl_win_details.text = "आपकी टीम: " + str(team_score) + "  VS  विपक्षी: " + str(opp_score) + "\n" + LangUI.tr_txt(lang, "coins") + ": " + str(coins)
 					win_card.visible = true
 					state = State.WIN
 				else:
-					lives -= 1
-					play_sfx(snd_tip)
-					lbl_banner.text = str(measured_dandas) + " " + LangUI.tr_txt(lang, "danda_unit") + " - " + LangUI.tr_txt(lang, "short_shot")
+					play_sfx(snd_win)
+					lbl_banner.text = "+" + str(measured_dandas) + " डंडे जुड़े! कुल: " + str(team_score) + "/" + str(opp_score + 1)
 					state = State.OUT_PHASE
 
 	var cur_dandas = maxi(int(gilli_node.position.z / 1.15), 0)
 	lbl_hud_lvl.text = LangUI.tr_txt(lang, "level") + ": " + str(current_level) + "  |  " + LangUI.tr_txt(lang, "coins") + ": " + str(coins)
-	lbl_hud_target.text = LangUI.tr_txt(lang, "target") + ": " + str(target_dandas) + " " + LangUI.tr_txt(lang, "danda_unit")
-	lbl_hud_info.text = LangUI.tr_txt(lang, "lives") + ": " + str(lives) + "  |  " + str(cur_dandas) + " " + LangUI.tr_txt(lang, "danda_unit")
+	lbl_hud_target.text = "आपकी टीम: " + str(team_score) + "  VS  विपक्षी: " + str(opp_score)
+	lbl_hud_info.text = "बाकी खिलाड़ी: " + str(lives) + "/4  |  शॉट: " + str(cur_dandas) + " " + LangUI.tr_txt(lang, "danda_unit")
