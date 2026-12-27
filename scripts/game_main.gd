@@ -274,7 +274,7 @@ func setup_3d_objects():
 	batsman_node.rotation_degrees = Vector3(0, -18, 0)
 	for t_i in range(5):
 		var mate = WorldBuilder.create_fielder_3d(self, Color(0.98, 0.52, 0.08))
-		mate.position = Vector3(-2.6, 0.0, 1.4 + t_i * 1.2)
+		mate.position = Vector3(-2.6, 0.0, 1.5 + t_i * 1.4)
 		mate.rotation_degrees = Vector3(0, -75, 0)
 		add_child(mate)
 		teammates.append(mate)
@@ -874,9 +874,8 @@ func _input(event):
 		sparkles.emitting = true
 		danda_pivot.rotation_degrees = Vector3(65, 25, 15)
 		batsman_node.rotation_degrees = Vector3(0, -55, 0)
-		var ai_power = 0.55 + randf() * 0.45
-		var ai_aim = (randf() - 0.5) * 2.2
-		gilli_vel = Vector3(ai_aim, 8.5 * ai_power + 4.5, 21.0 * ai_power + 11.0)
+		var ai_p = 0.55 + randf() * 0.45
+		gilli_vel = Vector3((randf() - 0.5) * 2.0, 8.5 * ai_p + 4.5, 21.0 * ai_p + 11.0)
 		bounce_count = 0
 		lbl_banner.text = "विपक्षी खिलाड़ी ने ज़ोरदार शॉट मारा!"
 		state = State.STRIKE_FLY
@@ -1056,15 +1055,15 @@ func _process(delta):
 						lbl_banner.text = "आपकी टीम: +" + str(measured_dandas) + " डंडे! कुल: " + str(team_score)
 						state = State.OUT_PHASE
 				else:
-					var caught_by_you = false
+					var caught = false
 					for f in fielders:
 						if gilli_node.position.distance_to(f.position) < 2.4:
-							caught_by_you = true
+							caught = true
 							break
-					if caught_by_you:
+					if caught:
 						opp_wickets -= 1
 						play_sfx(snd_win)
-						lbl_banner.text = "शानदार कैच! विपक्षी खिलाड़ी आउट! (" + str(opp_wickets) + " बाकी)"
+						lbl_banner.text = "शानदार कैच! विपक्षी आउट! (" + str(opp_wickets) + " बाकी)"
 					else:
 						opp_score += measured_dandas
 						lbl_banner.text = "विपक्षी टीम: +" + str(measured_dandas) + " डंडे! कुल: " + str(opp_score)
