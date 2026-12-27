@@ -8,8 +8,6 @@ var state: State = State.GUCCHI_READY
 var lang: int = 0
 var paused: bool = false
 var input_lock_timer: float = 0.0
-var touch_start_pos: Vector2 = Vector2.ZERO
-var touch_start_time: int = 0
 var music_on: bool = true
 var sfx_on: bool = true
 
@@ -602,7 +600,6 @@ func on_cycle_lang():
 	lang = (lang + 1) % 3
 	play_sfx(snd_tip)
 	refresh_ui_texts()
-	save_game()
 
 func on_open_setting():
 	paused = true
@@ -621,12 +618,10 @@ func on_toggle_music():
 	else:
 		snd_bg.stop()
 	refresh_ui_texts()
-	save_game()
 
 func on_toggle_sfx():
 	sfx_on = !sfx_on
 	refresh_ui_texts()
-	save_game()
 
 func on_select_team_size(sz: int):
 	play_sfx(snd_tip)
@@ -681,7 +676,6 @@ func on_shop_buy(idx: int, price: int):
 		selected_bat = idx
 		play_sfx(snd_win)
 	refresh_ui_texts()
-	save_game()
 
 func on_next_lvl_pressed():
 	current_level += 1
@@ -727,6 +721,7 @@ func on_start_chase_pressed():
 	setup_round_positions()
 
 func switch_screen(s: Screen):
+	save_game()
 	screen = s
 	paused = false
 	home_panel.visible = (s == Screen.HOME)
@@ -737,15 +732,13 @@ func switch_screen(s: Screen):
 	win_card.visible = false
 	over_card.visible = false
 	refresh_ui_texts()
-	save_game()
 	if s == Screen.MAP and map_scroll:
 		map_scroll.set_deferred("scroll_vertical", 9500)
 	if s != Screen.PLAY:
 		cam.position = Vector3(1.15, 2.1, -3.8)
 		cam.look_at(Vector3(0.0, 1.0, 10.0), Vector3.UP)
 
-func refresh_ui_texts()
-	save_game():
+func refresh_ui_texts():
 	var lang_names = ["भाषा: हिन्दी", "Lang: English", "ભાષા: ગુજરાતી"]
 	btn_lang_home.text = lang_names[lang]
 	btn_set_lang.text = lang_names[lang]
@@ -894,7 +887,6 @@ func _input(event):
 					coins += 50 + current_level * 8
 					play_sfx(snd_win)
 					lbl_win_details.text = "आपकी टीम जीत गई! (" + str(team_score) + " vs " + str(opp_score) + ")\n" + LangUI.tr_txt(lang, "coins") + ": " + str(coins)
-					save_game()
 					win_card.visible = true
 				else:
 					lbl_over_title.text = "विपक्षी टीम जीत गई!"
@@ -1009,8 +1001,7 @@ func _process(delta):
 						coins += 50 + current_level * 8
 						play_sfx(snd_win)
 						lbl_win_details.text = "आपकी टीम जीत गई! (" + str(team_score) + " vs " + str(opp_score) + ")\n" + LangUI.tr_txt(lang, "coins") + ": " + str(coins)
-						save_game()
-					win_card.visible = true
+						win_card.visible = true
 						state = State.WIN
 					else:
 						play_sfx(snd_win)
