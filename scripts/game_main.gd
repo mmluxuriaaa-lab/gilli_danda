@@ -72,8 +72,6 @@ var lbl_hud_target: Label
 var lbl_hud_info: Label
 var lbl_banner: Label
 var btn_hud_setting: Button
-	var btn_tappa: Button
-	var btn_strike: Button
 var power_bar_fill: ColorRect
 
 var btn_set_music: Button
@@ -730,8 +728,8 @@ func _input(event):
 		gilli_vel = Vector3(0.0, 7.6, 0.12)
 		danda_pivot.rotation_degrees = Vector3(-65, 0, -10)
 		lbl_banner.text = LangUI.tr_txt(lang, "tap_hit")
-			btn_tappa.visible = true
-			btn_strike.visible = true
+		btn_tappa.visible = true
+		btn_strike.visible = true
 		state = State.TIPPED
 	elif state == State.TIPPED:
 		play_sfx(snd_hit)
@@ -808,8 +806,6 @@ func _process(delta):
 						over_card.visible = true
 					else:
 						lbl_banner.text = LangUI.tr_txt(lang, "short_shot")
-				btn_tappa.visible = false
-				btn_strike.visible = false
 						state = State.MISS
 			else:
 				lives -= 1
@@ -819,9 +815,9 @@ func _process(delta):
 					state = State.GAMEOVER
 					over_card.visible = true
 				else:
-					lbl_banner.text = LangUI.tr_txt(lang, "missed")
-				btn_tappa.visible = false
+					btn_tappa.visible = false
 				btn_strike.visible = false
+				lbl_banner.text = LangUI.tr_txt(lang, "missed")
 					state = State.MISS
 
 	lbl_hud_lvl.text = LangUI.tr_txt(lang, "level") + ": " + str(current_level) + "  |  " + LangUI.tr_txt(lang, "coins") + ": " + str(coins)
