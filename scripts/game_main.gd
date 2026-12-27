@@ -647,7 +647,7 @@ func on_play_pressed():
 	lives = 4
 	team_score = 0
 	current_level = unlocked_level
-	setup_round_positions()
+	start_level(current_level)
 
 func on_map_pressed():
 	play_sfx(snd_tip)
