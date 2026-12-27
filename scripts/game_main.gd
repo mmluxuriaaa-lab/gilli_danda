@@ -8,6 +8,8 @@ var state: State = State.GUCCHI_READY
 var lang: int = 0
 var paused: bool = false
 var input_lock_timer: float = 0.0
+var touch_start_pos: Vector2 = Vector2.ZERO
+var touch_start_time: int = 0
 var music_on: bool = true
 var sfx_on: bool = true
 
@@ -104,6 +106,7 @@ var btn_retry: Button
 
 func _ready():
 	ui_font = LangUI.build_multilang_font()
+	load_game()
 	setup_zen_environment()
 	setup_zen_audio()
 	setup_3d_objects()
@@ -570,10 +573,36 @@ func build_luxury_ui():
 	btn_retry.pressed.connect(on_retry_pressed)
 	over_card.add_child(btn_retry)
 
+
+func save_game():
+	var cfg = ConfigFile.new()
+	cfg.set_value("progress", "coins", coins)
+	cfg.set_value("progress", "unlocked_level", unlocked_level)
+	cfg.set_value("progress", "best_dandas", best_dandas)
+	cfg.set_value("progress", "selected_bat", selected_bat)
+	cfg.set_value("progress", "owned_bats", owned_bats)
+	cfg.set_value("settings", "lang", lang)
+	cfg.set_value("settings", "music_on", music_on)
+	cfg.set_value("settings", "sfx_on", sfx_on)
+	cfg.save("user://gilli_danda_save.cfg")
+
+func load_game():
+	var cfg = ConfigFile.new()
+	if cfg.load("user://gilli_danda_save.cfg") == OK:
+		coins = cfg.get_value("progress", "coins", 150)
+		unlocked_level = cfg.get_value("progress", "unlocked_level", 1)
+		best_dandas = cfg.get_value("progress", "best_dandas", 0)
+		selected_bat = cfg.get_value("progress", "selected_bat", 0)
+		owned_bats = cfg.get_value("progress", "owned_bats", [true, false, false])
+		lang = cfg.get_value("settings", "lang", 0)
+		music_on = cfg.get_value("settings", "music_on", true)
+		sfx_on = cfg.get_value("settings", "sfx_on", true)
+
 func on_cycle_lang():
 	lang = (lang + 1) % 3
 	play_sfx(snd_tip)
 	refresh_ui_texts()
+	save_game()
 
 func on_open_setting():
 	paused = true
@@ -592,10 +621,12 @@ func on_toggle_music():
 	else:
 		snd_bg.stop()
 	refresh_ui_texts()
+	save_game()
 
 func on_toggle_sfx():
 	sfx_on = !sfx_on
 	refresh_ui_texts()
+	save_game()
 
 func on_select_team_size(sz: int):
 	play_sfx(snd_tip)
@@ -650,6 +681,7 @@ func on_shop_buy(idx: int, price: int):
 		selected_bat = idx
 		play_sfx(snd_win)
 	refresh_ui_texts()
+	save_game()
 
 func on_next_lvl_pressed():
 	current_level += 1
@@ -705,13 +737,15 @@ func switch_screen(s: Screen):
 	win_card.visible = false
 	over_card.visible = false
 	refresh_ui_texts()
+	save_game()
 	if s == Screen.MAP and map_scroll:
 		map_scroll.set_deferred("scroll_vertical", 9500)
 	if s != Screen.PLAY:
 		cam.position = Vector3(1.15, 2.1, -3.8)
 		cam.look_at(Vector3(0.0, 1.0, 10.0), Vector3.UP)
 
-func refresh_ui_texts():
+func refresh_ui_texts()
+	save_game():
 	var lang_names = ["भाषा: हिन्दी", "Lang: English", "ભાષા: ગુજરાતી"]
 	btn_lang_home.text = lang_names[lang]
 	btn_set_lang.text = lang_names[lang]
@@ -860,6 +894,7 @@ func _input(event):
 					coins += 50 + current_level * 8
 					play_sfx(snd_win)
 					lbl_win_details.text = "आपकी टीम जीत गई! (" + str(team_score) + " vs " + str(opp_score) + ")\n" + LangUI.tr_txt(lang, "coins") + ": " + str(coins)
+					save_game()
 					win_card.visible = true
 				else:
 					lbl_over_title.text = "विपक्षी टीम जीत गई!"
@@ -974,7 +1009,8 @@ func _process(delta):
 						coins += 50 + current_level * 8
 						play_sfx(snd_win)
 						lbl_win_details.text = "आपकी टीम जीत गई! (" + str(team_score) + " vs " + str(opp_score) + ")\n" + LangUI.tr_txt(lang, "coins") + ": " + str(coins)
-						win_card.visible = true
+						save_game()
+					win_card.visible = true
 						state = State.WIN
 					else:
 						play_sfx(snd_win)
