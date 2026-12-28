@@ -45,6 +45,10 @@ var ui_font: FontVariation
 var fielders: Array = []
 var teammates: Array = []
 var water_plane: MeshInstance3D
+var tree_positions: Array = []
+var waterfall_drops: Array = []
+var tree_positions: Array = []
+var waterfall_drops: Array = []
 
 var snd_bg: AudioStreamPlayer
 var snd_tip: AudioStreamPlayer
@@ -279,6 +283,8 @@ func setup_3d_objects():
 			tr.material_override = trunk_mat
 			tr.position = Vector3(x, 1.2, z)
 			add_child(tr)
+			tree_positions.append(Vector3(x, 0.0, z))
+			tree_positions.append(Vector3(x, 0.0, z))
 			for tier in range(3):
 				var lf = MeshInstance3D.new()
 				var cone = CylinderMesh.new()
@@ -289,6 +295,77 @@ func setup_3d_objects():
 				lf.material_override = leaf_mat
 				lf.position = Vector3(x, 2.5 + tier * 0.95, z)
 				add_child(lf)
+
+	# 1. 200m+ Barren Clean Mud/Desert Ground Zone (starts at z = 200m)
+	var barren = MeshInstance3D.new()
+	var bzm = BoxMesh.new()
+	bzm.size = Vector3(450, 0.52, 260)
+	barren.mesh = bzm
+	var bz_mat = WorldBuilder.make_mat(Color(0.82, 0.68, 0.48), 0.90)
+	bz_mat.albedo_texture = load("res://assets/ui/dirt_tex.png")
+	bz_mat.uv1_scale = Vector3(40, 40, 40)
+	barren.material_override = bz_mat
+	barren.position = Vector3(0, -0.22, 330.0)
+	add_child(barren)
+
+	# 2. Scattered Village Huts & Houses along the countryside
+	var wall_mat = WorldBuilder.make_mat(Color(0.94, 0.88, 0.76), 0.8)
+	var roof_mat = WorldBuilder.make_mat(Color(0.80, 0.28, 0.16), 0.7)
+	for h_i in range(10):
+		var hz = 45.0 + h_i * 38.0
+		var hx = 19.0 if h_i % 2 == 0 else -19.0
+		var house = MeshInstance3D.new()
+		var hm = BoxMesh.new()
+		hm.size = Vector3(4.5, 2.8, 4.5)
+		house.mesh = hm
+		house.material_override = wall_mat
+		house.position = Vector3(hx, 1.4, hz)
+		add_child(house)
+		var roof = MeshInstance3D.new()
+		var rm = CylinderMesh.new()
+		rm.top_radius = 0.1
+		rm.bottom_radius = 3.5
+		rm.height = 1.8
+		roof.mesh = rm
+		roof.material_override = roof_mat
+		roof.position = Vector3(hx, 3.7, hz)
+		add_child(roof)
+
+	# 3. 50m Colorful Flower Garden (z = 140m to 190m)
+	var f_cols = [Color(1.0, 0.20, 0.45), Color(1.0, 0.85, 0.10), Color(0.95, 0.45, 0.95), Color(1.0, 0.50, 0.15)]
+	for fl_i in range(70):
+		var fz = 142.0 + (fl_i % 25) * 1.9
+		var fx = -14.0 + (fl_i % 15) * 2.0
+		if abs(fx) < 3.2:
+			continue
+		var fl = MeshInstance3D.new()
+		var fm = SphereMesh.new()
+		fm.radius = 0.28
+		fm.height = 0.25
+		fl.mesh = fm
+		fl.material_override = WorldBuilder.make_mat(f_cols[fl_i % f_cols.size()], 0.4, 0.1, f_cols[fl_i % f_cols.size()] * 0.3)
+		fl.position = Vector3(fx, 0.15, fz)
+		add_child(fl)
+
+	# 4. Rocky Cliff & Flowing Animated Waterfall (at x = 26m, z = 120m)
+	var cliff = MeshInstance3D.new()
+	var clm = BoxMesh.new()
+	clm.size = Vector3(8.0, 14.0, 12.0)
+	cliff.mesh = clm
+	cliff.material_override = WorldBuilder.make_mat(Color(0.36, 0.34, 0.32), 0.95)
+	cliff.position = Vector3(28.0, 7.0, 120.0)
+	add_child(cliff)
+
+	var wf_mat = WorldBuilder.make_mat(Color(0.45, 0.85, 1.0), 0.1, 0.4, Color(0.25, 0.65, 0.95))
+	for w_i in range(14):
+		var drop = MeshInstance3D.new()
+		var dm = BoxMesh.new()
+		dm.size = Vector3(0.9, 1.4, 4.8)
+		drop.mesh = dm
+		drop.material_override = wf_mat
+		drop.position = Vector3(23.6, 0.8 + w_i * 0.95, 120.0)
+		add_child(drop)
+		waterfall_drops.append(drop)
 
 	WorldBuilder.create_gucchi_pit(self)
 
@@ -375,23 +452,24 @@ func build_luxury_ui():
 	lbl_home_stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title_box.add_child(lbl_home_stats)
 
-	btn_play = LangUI.make_pill_button("res://assets/ui/pill_emerald.png", ui_font, "", Vector2(85, 520), Vector2(550, 94), 25)
-	btn_play.pressed.connect(on_play_pressed)
-	home_panel.add_child(btn_play)
-
-	btn_map = LangUI.make_pill_button("res://assets/ui/pill_sapphire.png", ui_font, "", Vector2(85, 642), Vector2(550, 94), 25)
+	btn_map = LangUI.make_pill_button("res://assets/ui/pill_sapphire.png", ui_font, "", Vector2(85, 580), Vector2(550, 90), 25)
 	btn_map.pressed.connect(on_map_pressed)
 	home_panel.add_child(btn_map)
 
-	btn_shop = LangUI.make_pill_button("res://assets/ui/pill_royal.png", ui_font, "", Vector2(85, 764), Vector2(550, 94), 25)
+	btn_shop = LangUI.make_pill_button("res://assets/ui/pill_royal.png", ui_font, "", Vector2(85, 700), Vector2(550, 90), 25)
 	btn_shop.pressed.connect(on_shop_pressed)
 	home_panel.add_child(btn_shop)
 
-	btn_reset = LangUI.make_pill_button("res://assets/ui/pill_amber.png", ui_font, "", Vector2(85, 886), Vector2(550, 94), 25)
+	btn_reset = LangUI.make_pill_button("res://assets/ui/pill_amber.png", ui_font, "", Vector2(85, 820), Vector2(550, 90), 25)
 	btn_reset.pressed.connect(on_reset_pressed)
 	home_panel.add_child(btn_reset)
 
-	btn_exit = LangUI.make_pill_button("res://assets/ui/pill_ruby.png", ui_font, "", Vector2(85, 1008), Vector2(550, 94), 25)
+	# Distinct separate START (Left) & EXIT (Right) buttons at bottom of Home Screen!
+	btn_play = LangUI.make_pill_button("res://assets/ui/pill_emerald.png", ui_font, "", Vector2(45, 1340), Vector2(305, 98), 26)
+	btn_play.pressed.connect(on_play_pressed)
+	home_panel.add_child(btn_play)
+
+	btn_exit = LangUI.make_pill_button("res://assets/ui/pill_ruby.png", ui_font, "", Vector2(370, 1340), Vector2(305, 98), 26)
 	btn_exit.pressed.connect(on_exit_pressed)
 	home_panel.add_child(btn_exit)
 
@@ -979,6 +1057,11 @@ func _process(delta):
 		input_lock_timer -= dt
 	if water_plane:
 		water_plane.position.x = sin(Time.get_ticks_msec() * 0.002) * 1.5
+	for wd in waterfall_drops:
+		if is_instance_valid(wd):
+			wd.position.y -= 8.5 * dt
+			if wd.position.y < 0.4:
+				wd.position.y = 13.5
 	var t_now = Time.get_ticks_msec() * 0.008
 	if batsman_root:
 		batsman_root.position.y = abs(sin(t_now * 0.6)) * 0.03
@@ -1039,6 +1122,18 @@ func _process(delta):
 		gilli_vel.y -= 13.5 * eff_dt
 		gilli_node.position += gilli_vel * eff_dt
 		gilli_node.rotate_x(16.0 * eff_dt)
+		if gilli_node.position.y < 5.5:
+			for tp in tree_positions:
+				if abs(gilli_node.position.z - tp.z) < 1.3 and abs(gilli_node.position.x - tp.x) < 1.3:
+					gilli_vel.z = -abs(gilli_vel.z) * 0.45
+					gilli_vel.x = -gilli_vel.x * 0.55
+					gilli_node.position.z -= 1.4
+					play_sfx(snd_hit)
+					sparkles.position = gilli_node.position
+					sparkles.restart()
+					sparkles.emitting = true
+					lbl_banner.text = "पेड़ से टकराकर गिल्ली वापस आई!"
+					break
 
 		var shake_off = Vector3.ZERO
 		if shake_timer > 0.0:
