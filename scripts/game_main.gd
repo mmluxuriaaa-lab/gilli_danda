@@ -1005,8 +1005,8 @@ func _process(delta):
 			var run_dir = (Vector3(gilli_node.position.x, 0.0, gilli_node.position.z) - best_f.position).normalized()
 			best_f.position += run_dir * 7.5 * dt
 			best_f.look_at(Vector3(gilli_node.position.x, 0.0, gilli_node.position.z), Vector3.UP)
-			if bounce_count == 0 and gilli_node.position.y > 0.45 and gilli_node.position.y < 2.15 and best_d < 1.15:
-				gilli_node.position = best_f.position + Vector3(0.0, 1.48, 0.18)
+			if bounce_count == 0 and gilli_node.position.y > 1.75 and gilli_node.position.y < 2.50 and best_d < 1.15:
+				gilli_node.position = best_f.position + Vector3(0.42, 1.95, 0.15)
 				WorldBuilder.play_anim(best_f, "Jump", false)
 				var is_bat_c = (innings == 1 and player_bats_first) or (innings == 2 and not player_bats_first)
 				if is_bat_c:
