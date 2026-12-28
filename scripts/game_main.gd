@@ -265,31 +265,7 @@ func setup_3d_objects():
 	water_plane.position = Vector3(0, -0.22, 115.0)
 	add_child(water_plane)
 
-	var trunk_mat = WorldBuilder.make_mat(Color(0.38, 0.22, 0.10), 0.8)
-	var leaf_mat = WorldBuilder.make_mat(Color(0.16, 0.46, 0.20), 0.65)
-	for i in range(30):
-		var z = 8.0 + i * 12.0
-		for side in [-1.0, 1.0]:
-			var x = side * (7.5 + (i % 3) * 2.8)
-			var tr = MeshInstance3D.new()
-			var cm = CylinderMesh.new()
-			cm.top_radius = 0.24
-			cm.bottom_radius = 0.36
-			cm.height = 2.4
-			tr.mesh = cm
-			tr.material_override = trunk_mat
-			tr.position = Vector3(x, 1.2, z)
-			add_child(tr)
-			for tier in range(3):
-				var lf = MeshInstance3D.new()
-				var cone = CylinderMesh.new()
-				cone.top_radius = 0.05
-				cone.bottom_radius = 1.65 - tier * 0.35
-				cone.height = 1.6
-				lf.mesh = cone
-				lf.material_override = leaf_mat
-				lf.position = Vector3(x, 2.5 + tier * 0.95, z)
-				add_child(lf)
+
 
 	wf_drops = ScenicWorld.build_zones(self)
 	WorldBuilder.create_gucchi_pit(self)
