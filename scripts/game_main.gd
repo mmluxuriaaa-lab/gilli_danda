@@ -892,8 +892,8 @@ func _input(event):
 			sparkles.emitting = true
 			batsman_root.rotation_degrees = Vector3(0, -55, 0)
 			danda_pivot.rotation_degrees = Vector3(-75, 20, 15)
-			var ai_p = 0.35 + randf() * 0.35
-			gilli_vel = Vector3((randf() - 0.5) * 4.0, 10.0 * ai_p + 5.0, 22.0 * ai_p + 12.0)
+			var ai_p = 0.65 + randf() * 0.35
+			gilli_vel = Vector3((randf() - 0.5) * 16.0, 18.0 * ai_p + 11.0, 52.0 * ai_p + 28.0)
 			bounce_count = 0
 			lbl_banner.text = "विपक्षी ने शॉट मारा!"
 			state = State.FLYING
@@ -1042,11 +1042,9 @@ func _process(delta):
 				chase_phase = 0
 				var you_bat = (innings == 1 and player_bats_first) or (innings == 2 and not player_bats_first)
 				if hit_gabbi:
+					play_sfx(snd_hit)
+					play_sfx(snd_wicket)
 					shake_timer = 0.45
-					for ap in get_children():
-						if ap is AudioStreamPlayer and ap.stream != null and not ap.playing:
-							ap.play()
-							break
 					if you_bat:
 						lives = max(0, lives - 1)
 						lbl_banner.text = "डायरेक्ट गब्बी हिट! आप आउट! (" + str(lives) + " विकेट बाकी)"
@@ -1074,13 +1072,13 @@ func _process(delta):
 			if fd < best_d:
 				best_d = fd
 				best_f = f
-		if best_f and best_d < 35.0:
+		if best_f and best_d < 250.0:
 			WorldBuilder.play_anim(best_f, "Run", true)
 			var run_dir = (Vector3(gilli_node.position.x, 0.0, gilli_node.position.z) - best_f.position).normalized()
-			best_f.position += run_dir * 7.5 * dt
+			best_f.position += run_dir * 15.5 * dt
 			best_f.look_at(Vector3(gilli_node.position.x, 0.0, gilli_node.position.z), Vector3.UP)
 			if bounce_count == 0 and gilli_node.position.y > 1.75 and gilli_node.position.y < 2.50 and best_d < 1.15:
-				gilli_node.position = best_f.position + Vector3(0.24, 1.62, 0.12)
+				gilli_node.position = best_f.position - best_f.transform.basis.z * 0.42 + best_f.transform.basis.x * 0.22 + Vector3(0.0, 0.92, 0.0)
 				WorldBuilder.play_anim(best_f, "Jump", false)
 				var is_bat_c = (innings == 1 and player_bats_first) or (innings == 2 and not player_bats_first)
 				if is_bat_c:
