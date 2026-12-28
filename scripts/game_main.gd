@@ -226,13 +226,12 @@ func setup_3d_objects():
 	# Wooden Audience Benches & Seated Spectators around the Village Arena
 	var bench_mat = WorldBuilder.make_mat(Color(0.55, 0.30, 0.12), 0.7)
 	var crowd_cols = [Color(0.95, 0.25, 0.25), Color(0.20, 0.65, 0.95), Color(0.98, 0.80, 0.15), Color(0.25, 0.85, 0.45), Color(0.85, 0.35, 0.90)]
-	var crowd_nodes: Array = []
 	for b_i in range(28):
 		var ang = (float(b_i) / 28.0) * TAU
 		var rad = 145.0
 		var bx = sin(ang) * rad
 		var bz = 145.0 + cos(ang) * rad
-		if bz < 35.0 and abs(bx) < 25.0:
+		if bz < 40.0 and abs(bx) < 28.0:
 			continue
 		var bench = MeshInstance3D.new()
 		var bm = BoxMesh.new()
@@ -517,8 +516,7 @@ func build_luxury_ui():
 	power_bar_fill.position = Vector2(164, 269)
 	power_bar_fill.size = Vector2(10, 22)
 	hud_panel.add_child(power_bar_fill)
-
-	btn_power_shot = LangUI.make_pill_button("res://assets/ui/pill_emerald.png", ui_font, "★ POWER SHOT ★", Vector2(160, 1340), Vector2(400, 96), 28)
+	btn_power_shot = LangUI.make_pill_button("res://assets/ui/pill_emerald.png", ui_font, "POWER SHOT", Vector2(160, 1340), Vector2(400, 96), 28)
 	btn_power_shot.visible = false
 	btn_power_shot.pressed.connect(on_power_shot_btn)
 	hud_panel.add_child(btn_power_shot)
@@ -901,7 +899,7 @@ func on_power_shot_btn():
 	batsman_root.rotation_degrees = Vector3(0, -65, 0)
 	danda_pivot.rotation_degrees = Vector3(-85, 25, 20)
 	bounce_count = 0
-	lbl_banner.text = "★ ज़बरदस्त POWER SHOT! ★"
+	lbl_banner.text = "POWER SHOT!"
 	play_sfx(snd_applause)
 	btn_power_shot.visible = false
 				crowd_cheer_timer = 2.5
