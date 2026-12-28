@@ -44,6 +44,11 @@ var sparkles: CPUParticles3D
 var cam: Camera3D
 var ui_font: FontVariation
 var fielders: Array = []
+var chase_phase: int = 0
+var chase_runner: Node3D = null
+var chase_timer: float = 0.0
+var chase_throw_vel: Vector3 = Vector3.ZERO
+
 var teammates: Array = []
 var water_plane: MeshInstance3D
 var wf_drops: Array = []
@@ -968,7 +973,7 @@ func _process(delta):
 	if batsman_root:
 		batsman_root.position.y = abs(sin(t_now * 0.6)) * 0.03
 	for f in fielders:
-		if is_instance_valid(f):
+		if is_instance_valid(f) and f != chase_runner:
 			f.position.y = abs(sin(t_now + f.position.x)) * 0.08
 
 	# Timing / Power Meter (Green Zone = >0.68)
@@ -990,6 +995,48 @@ func _process(delta):
 			play_sfx(snd_wicket)
 			lbl_banner.text = "मिस! गिल्ली ज़मीन पर गिर गई (" + str(lives) + " विकेट बाकी)"
 			state = State.OUT_PHASE
+
+	elif state == State.FIELDER_CHASE:
+		if chase_phase == 0 or not chase_runner or not is_instance_valid(chase_runner):
+			lbl_banner.text = "आपकी टीम: +" + str(measured_dandas) + "m! (अगले शॉट के लिए टैप करें)"
+			state = State.OUT_PHASE
+		elif chase_phase == 1:
+			var c_target = Vector3(gilli_node.position.x, 0.0, gilli_node.position.z)
+			var c_dist = chase_runner.position.distance_to(c_target)
+			if c_dist > 0.05:
+				chase_runner.look_at(c_target, Vector3.UP)
+			chase_runner.position = chase_runner.position.move_toward(c_target, maxf(14.0, c_dist * 1.8) * dt)
+			cam.position = cam.position.lerp(chase_runner.position + Vector3(1.8, 2.5, -5.5), 7.5 * dt)
+			cam.look_at(gilli_node.position + Vector3(0.0, 0.6, 0.0), Vector3.UP)
+			if c_dist < 1.1:
+				chase_phase = 2
+				chase_timer = 0.45
+				chase_runner.look_at(Vector3(0.0, 0.0, 0.55), Vector3.UP)
+				WorldBuilder.play_anim(chase_runner, "SwordSlash", false)
+		elif chase_phase == 2:
+			chase_timer -= dt
+			gilli_node.position = chase_runner.position + Vector3(0.24, 1.45, -0.15)
+			cam.position = cam.position.lerp(chase_runner.position + Vector3(1.6, 2.3, -5.0), 8.0 * dt)
+			cam.look_at(gilli_node.position, Vector3.UP)
+			if chase_timer <= 0.0:
+				chase_phase = 3
+				var c_pit = Vector3(0.0, 0.25, 0.55)
+				var to_cpit = c_pit - gilli_node.position
+				var fl_t = clampf(to_cpit.length() / 32.0, 0.45, 1.35)
+				chase_throw_vel = Vector3(to_cpit.x / fl_t, 0.5 * 14.0 * fl_t, to_cpit.z / fl_t)
+				WorldBuilder.play_anim(chase_runner, "Idle", true)
+		elif chase_phase == 3:
+			chase_throw_vel.y -= 14.0 * dt
+			gilli_node.position += chase_throw_vel * dt
+			gilli_node.rotate_x(18.0 * dt)
+			cam.position = cam.position.lerp(gilli_node.position + Vector3(1.8, 2.4, -5.5), 8.5 * dt)
+			cam.look_at(gilli_node.position, Vector3.UP)
+			if gilli_node.position.z <= 1.2 or gilli_node.position.y <= 0.12:
+				gilli_node.position = Vector3(0.0, 0.12, 0.55)
+				gilli_node.rotation = Vector3.ZERO
+				chase_phase = 0
+				lbl_banner.text = "आपकी टीम: +" + str(measured_dandas) + "m! (अगले शॉट के लिए टैप करें)"
+				state = State.OUT_PHASE
 
 	elif state == State.FLYING:
 		# Nearest fielder runs toward landing spot for a real live catch!
@@ -1085,8 +1132,21 @@ func _process(delta):
 							state = State.WIN
 						else:
 							play_sfx(snd_win)
-							lbl_banner.text = "आपकी टीम: +" + str(measured_dandas) + "m! (अगले शॉट के लिए टैप करें)"
-							state = State.OUT_PHASE
+							lbl_banner.text = "फील्डर गिल्ली लेने दौड़ रहा है... (+" + str(measured_dandas) + "m)"
+							chase_phase = 1
+							chase_timer = 0.0
+							chase_runner = null
+							var best_cd = 99999.0
+							for cf in fielders:
+								if is_instance_valid(cf):
+									WorldBuilder.play_anim(cf, "Idle", true)
+									var cd = cf.position.distance_to(gilli_node.position)
+									if cd < best_cd:
+										best_cd = cd
+										chase_runner = cf
+							if chase_runner:
+								WorldBuilder.play_anim(chase_runner, "Run", true)
+							state = State.FIELDER_CHASE
 				else:
 					# Fair AI Score Balance (Cap AI score in early levels 1-5 to 30-60 runs)
 					var ai_cap = 35 + current_level * 6
