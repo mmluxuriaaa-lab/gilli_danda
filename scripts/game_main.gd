@@ -1017,7 +1017,7 @@ func _process(delta):
 		elif chase_phase == 2:
 			chase_timer -= dt
 			var hand_y = lerpf(1.35, 0.25, clampf(chase_timer / 0.45, 0.0, 1.0))
-			var r_hand = chase_runner.transform.basis.x * 0.28 - chase_runner.transform.basis.z * 0.34 + Vector3(0.0, hand_y, 0.0)
+			var r_hand = chase_runner.transform.basis.x * 0.22 - chase_runner.transform.basis.z * 0.45 + Vector3(0.0, clampf(hand_y, 0.22, 0.88), 0.0)
 			gilli_node.position = chase_runner.position + r_hand
 			cam.position = cam.position.lerp(chase_runner.position + Vector3(1.4, 2.1, -4.5), 8.5 * dt)
 			cam.look_at(gilli_node.position, Vector3.UP)
@@ -1043,6 +1043,10 @@ func _process(delta):
 				var you_bat = (innings == 1 and player_bats_first) or (innings == 2 and not player_bats_first)
 				if hit_gabbi:
 					shake_timer = 0.45
+					for ap in get_children():
+						if ap is AudioStreamPlayer and ap.stream != null and not ap.playing:
+							ap.play()
+							break
 					if you_bat:
 						lives = max(0, lives - 1)
 						lbl_banner.text = "डायरेक्ट गब्बी हिट! आप आउट! (" + str(lives) + " विकेट बाकी)"
@@ -1053,7 +1057,7 @@ func _process(delta):
 					if you_bat:
 						lbl_banner.text = "आपकी टीम: +" + str(measured_dandas) + "m! (अगले शॉट के लिए टैप करें)"
 					else:
-						lbl_banner.text = "विपक्षी टीम: +" + str(mini(measured_dandas, 48)) + "m! (टैप करें)"
+						lbl_banner.text = "विपक्षी टीम: +" + str(measured_dandas) + "m! (टैप करें)"
 						if innings == 2 and opp_score > team_score:
 							lbl_over_title.text = "विपक्षी टीम जीत गई!"
 							over_card.visible = true
@@ -1172,8 +1176,8 @@ func _process(delta):
 							state = State.FIELDER_CHASE
 				else:
 					# Fair AI Score Balance (Cap AI score in early levels 1-5 to 30-60 runs)
-					var ai_cap = 55 + current_level * 12
-					var ai_gain = mini(measured_dandas, 48)
+					var ai_cap = 999999
+					var ai_gain = measured_dandas
 					if (opp_score + ai_gain) >= ai_cap:
 						ai_gain = maxi(5, ai_cap - opp_score - 2)
 					opp_score += ai_gain
