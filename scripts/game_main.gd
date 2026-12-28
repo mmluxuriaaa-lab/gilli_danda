@@ -32,6 +32,7 @@ var swipe_start: Vector2 = Vector2.ZERO
 var input_lock_timer: float = 0.0
 var shake_timer: float = 0.0
 var chaser_f: Node3D
+var chaser_f: Node3D
 var chaser_fielder: Node3D
 var replay_timer: float = 0.0
 
@@ -1011,8 +1012,8 @@ func _process(delta):
 			var run_dir = (Vector3(gilli_node.position.x, 0.0, gilli_node.position.z) - best_f.position).normalized()
 			best_f.position += run_dir * 7.5 * dt
 			best_f.look_at(Vector3(gilli_node.position.x, 0.0, gilli_node.position.z), Vector3.UP)
-			if bounce_count == 0 and gilli_node.position.y > 0.45 and gilli_node.position.y < 2.15 and best_d < 1.15:
-				gilli_node.position = best_f.position + Vector3(0.0, 1.48, 0.18)
+			if bounce_count == 0 and gilli_node.position.y > 1.75 and gilli_node.position.y < 2.50 and best_d < 1.15:
+				gilli_node.position = best_f.position + Vector3(0.42, 1.95, 0.15)
 				WorldBuilder.play_anim(best_f, "Jump", false)
 				var is_bat_c = (innings == 1 and player_bats_first) or (innings == 2 and not player_bats_first)
 				if is_bat_c:
@@ -1110,6 +1111,28 @@ func _process(delta):
 						state = State.GAMEOVER
 					else:
 						state = State.OUT_PHASE
+
+	elif state == State.FIELDER_CHASE:
+		if chaser_f and is_instance_valid(chaser_f):
+			var gp = Vector3(gilli_node.position.x, 0.0, gilli_node.position.z)
+			var diff = gp - chaser_f.position
+			chaser_f.rotation.y = atan2(diff.x, diff.z) + PI
+			WorldBuilder.play_anim(chaser_f, "Run", true)
+			chaser_f.position = chaser_f.position.move_toward(gp, maxf(34.0, diff.length() * 2.4) * dt)
+			cam.position = cam.position.lerp(chaser_f.position + Vector3(1.8, 2.6, -5.8), 7.5 * dt)
+			cam.look_at(gilli_node.position + Vector3(0, 0.6, 0), Vector3.UP)
+			if diff.length() < 1.35:
+				chaser_f.rotation.y = 0.0
+				gilli_node.position = chaser_f.position + Vector3(0.38, 1.55, -0.25)
+				WorldBuilder.play_anim(chaser_f, "SwordSlash", false)
+				var back_dir = (Vector3(0.0, 0.35, 0.45) - gilli_node.position).normalized()
+				var miss_x = 0.0 if (randi() % 100) < 20 else (0.75 if randi() % 2 == 0 else -0.75)
+				var throw_spd = maxf(48.0, gilli_node.position.z * 0.85)
+				gilli_vel = Vector3(back_dir.x * throw_spd + miss_x, 5.2, back_dir.z * throw_spd)
+				lbl_banner.text = "फील्डर ने हाथ में गिल्ली उठाकर पिच पर थ्रो मारा!"
+				state = State.FIELD_RETURN
+		else:
+			state = State.FIELD_RETURN
 
 	var cur_m = maxi(int(gilli_node.position.z), 0)
 	lbl_hud_lvl.text = "Lvl " + str(current_level) + " | 🪙" + str(coins) + " | 💎" + str(diamonds)
