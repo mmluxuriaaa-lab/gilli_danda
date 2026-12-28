@@ -60,7 +60,8 @@ static func create_batsman_with_danda(parent: Node3D) -> Dictionary:
 	var scene: PackedScene = load("res://assets/models/human.glb")
 	if scene:
 		var hum = scene.instantiate()
-		hum.scale = Vector3(0.0175, 0.0175, 0.0175)
+		hum.scale = Vector3(0.018, 0.018, 0.018)
+		hum.rotation_degrees = Vector3(0, 180, 0)
 		tint_shirt(hum, Color(0.98, 0.52, 0.08))
 		play_anim(hum, "Idle")
 		root.add_child(hum)
@@ -88,7 +89,8 @@ static func create_fielder_3d(parent: Node3D, jersey_col: Color) -> Node3D:
 	var scene: PackedScene = load("res://assets/models/human.glb")
 	if scene:
 		var hum = scene.instantiate()
-		hum.scale = Vector3(0.0175, 0.0175, 0.0175)
+		hum.scale = Vector3(0.018, 0.018, 0.018)
+		hum.rotation_degrees = Vector3(0, 180, 0)
 		tint_shirt(hum, jersey_col)
 		play_anim(hum, "Idle")
 		root.add_child(hum)
