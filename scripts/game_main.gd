@@ -5,7 +5,7 @@ enum State { READY_TIP, AIR_SWIPE, FLYING, THROW_PHASE, OUT_PHASE, WIN, GAMEOVER
 
 var screen: Screen = Screen.HOME
 var state: State = State.READY_TIP
-var lang: int = 0
+var lang: int = 1
 var paused: bool = false
 var music_on: bool = true
 var sfx_on: bool = true
@@ -48,6 +48,8 @@ var snd_bg: AudioStreamPlayer
 var snd_tip: AudioStreamPlayer
 var snd_hit: AudioStreamPlayer
 var snd_win: AudioStreamPlayer
+var snd_applause: AudioStreamPlayer
+var snd_wicket: AudioStreamPlayer
 
 var ui_root: Control
 var home_panel: Control
@@ -172,32 +174,71 @@ func setup_zen_audio():
 	snd_win.volume_db = -4.0
 	add_child(snd_win)
 
+	snd_applause = AudioStreamPlayer.new()
+	snd_applause.stream = load("res://assets/audio/applause.wav")
+	snd_applause.volume_db = -3.0
+	add_child(snd_applause)
+
+	snd_wicket = AudioStreamPlayer.new()
+	snd_wicket.stream = load("res://assets/audio/wicket.wav")
+	snd_wicket.volume_db = -2.0
+	add_child(snd_wicket)
+
 func play_sfx(p: AudioStreamPlayer):
-	if sfx_on:
-		p.play()
+	if not sfx_on:
+		return
+	for s in [snd_tip, snd_hit, snd_win, snd_applause, snd_wicket]:
+		if s and s.playing:
+			s.stop()
+	p.play()
 
 func setup_3d_objects():
 	var ground = MeshInstance3D.new()
-	var gm = BoxMesh.new()
-	gm.size = Vector3(180, 0.5, 420)
+	var gm = CylinderMesh.new()
+	gm.top_radius = 260.0
+	gm.bottom_radius = 260.0
+	gm.height = 0.5
 	ground.mesh = gm
 	var g_mat = WorldBuilder.make_mat(Color.WHITE, 0.85)
 	g_mat.albedo_texture = load("res://assets/ui/grass_tex.png")
-	g_mat.uv1_scale = Vector3(55, 55, 55)
+	g_mat.uv1_scale = Vector3(65, 65, 65)
 	ground.material_override = g_mat
-	ground.position = Vector3(0, -0.25, 180)
+	ground.position = Vector3(0, -0.25, 95)
 	add_child(ground)
 
+	# Center Dirt Batting Square + Circular Village Boundary Rope
 	var pitch = MeshInstance3D.new()
 	var pm = BoxMesh.new()
-	pm.size = Vector3(4.2, 0.52, 420)
+	pm.size = Vector3(4.6, 0.52, 24.0)
 	pitch.mesh = pm
 	var p_mat = WorldBuilder.make_mat(Color.WHITE, 0.75)
 	p_mat.albedo_texture = load("res://assets/ui/dirt_tex.png")
-	p_mat.uv1_scale = Vector3(2, 80, 2)
+	p_mat.uv1_scale = Vector3(2, 10, 2)
 	pitch.material_override = p_mat
-	pitch.position = Vector3(0, -0.23, 180)
+	pitch.position = Vector3(0, -0.23, 10.0)
 	add_child(pitch)
+
+	# Wooden Audience Benches & Seated Spectators around the Village Arena
+	var bench_mat = WorldBuilder.make_mat(Color(0.55, 0.30, 0.12), 0.7)
+	var crowd_cols = [Color(0.95, 0.25, 0.25), Color(0.20, 0.65, 0.95), Color(0.98, 0.80, 0.15), Color(0.25, 0.85, 0.45), Color(0.85, 0.35, 0.90)]
+	for b_i in range(24):
+		var ang = (float(b_i) / 24.0) * TAU
+		var rad = 92.0
+		var bx = sin(ang) * rad
+		var bz = 95.0 + cos(ang) * rad
+		var bench = MeshInstance3D.new()
+		var bm = BoxMesh.new()
+		bm.size = Vector3(11.0, 0.8, 1.4)
+		bench.mesh = bm
+		bench.material_override = bench_mat
+		bench.position = Vector3(bx, 0.4, bz)
+		bench.look_at(Vector3(0, 0.4, 95.0), Vector3.UP)
+		add_child(bench)
+		for s_i in [-3.2, 0.0, 3.2]:
+			var spec = WorldBuilder.create_fielder_3d(self, crowd_cols[(b_i + int(abs(s_i))) % crowd_cols.size()])
+			spec.position = Vector3(bx + cos(ang) * s_i, 0.35, bz - sin(ang) * s_i)
+			spec.scale = Vector3(0.9, 0.78, 0.9)
+			spec.look_at(Vector3(0, 0.8, 95.0), Vector3.UP)
 
 	# Animated Flowing River Strip across mid-field
 	water_plane = MeshInstance3D.new()
@@ -386,19 +427,7 @@ func build_luxury_ui():
 		var center = Vector2(360.0 + sin(row * 0.92) * 185.0, 12620.0 - row * 115.0 - zone_gap)
 		path_line.add_point(center)
 
-		if (lvl - 1) % 5 == 0:
-			var z_idx = mini((lvl - 1) / 5, zone_names.size() - 1)
-			var board = Panel.new()
-			board.position = Vector2(95, center.y + 68.0)
-			board.size = Vector2(530, 56)
-			board.add_theme_stylebox_override("panel", wood_sb)
-			map_content.add_child(board)
 
-			var z_lbl = make_lbl(Vector2(10, 10), 22, Color(1.0, 0.92, 0.65))
-			z_lbl.size = Vector2(510, 36)
-			z_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			z_lbl.text = zone_names[z_idx]
-			board.add_child(z_lbl)
 
 		var orb = TextureButton.new()
 		orb.texture_normal = load("res://assets/ui/orb_open.png")
@@ -618,7 +647,7 @@ func load_game():
 		best_dandas = cfg.get_value("progress", "best_dandas", 0)
 		selected_bat = cfg.get_value("progress", "selected_bat", 0)
 		owned_bats = cfg.get_value("progress", "owned_bats", [true, false, false])
-		lang = cfg.get_value("settings", "lang", 0)
+		lang = cfg.get_value("settings", "lang", 1)
 		music_on = cfg.get_value("settings", "music_on", true)
 		sfx_on = cfg.get_value("settings", "sfx_on", true)
 
@@ -897,6 +926,7 @@ func _input(event):
 				danda_pivot.rotation_degrees = Vector3(-85, 25, 20)
 				bounce_count = 0
 				lbl_banner.text = "ज़बरदस्त पावर स्वाइप शॉट!"
+				play_sfx(snd_applause)
 				state = State.FLYING
 
 	elif state == State.OUT_PHASE:
@@ -948,6 +978,7 @@ func _process(delta):
 			gilli_node.position.y = 0.12
 			lives -= 1
 			play_sfx(snd_tip)
+			play_sfx(snd_wicket)
 			lbl_banner.text = "मिस! गिल्ली ज़मीन पर गिर गई (" + str(lives) + " विकेट बाकी)"
 			state = State.OUT_PHASE
 
@@ -964,7 +995,7 @@ func _process(delta):
 			shake_timer -= dt
 			shake_off = Vector3((randf() - 0.5) * 0.35, (randf() - 0.5) * 0.35, 0.0)
 
-		var target_cam = Vector3(gilli_node.position.x * 0.4, max(gilli_node.position.y * 0.5 + 2.4, 2.2), gilli_node.position.z - 7.5) + shake_off
+		var target_cam = Vector3(gilli_node.position.x * 0.92, max(gilli_node.position.y * 0.55 + 2.6, 2.4), gilli_node.position.z - 7.5) + shake_off
 		cam.position = cam.position.lerp(target_cam, 7.5 * dt)
 		cam.look_at(gilli_node.position + Vector3(0, 0.3, 10.0), Vector3.UP)
 
@@ -997,6 +1028,7 @@ func _process(delta):
 					if caught:
 						lives -= 1
 						play_sfx(snd_tip)
+						play_sfx(snd_wicket)
 						lbl_banner.text = LangUI.tr_txt(lang, "caught_out") + " (" + str(lives) + " बाकी)"
 						state = State.OUT_PHASE
 					else:
