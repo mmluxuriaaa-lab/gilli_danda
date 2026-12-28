@@ -45,6 +45,7 @@ var ui_font: FontVariation
 var fielders: Array = []
 var teammates: Array = []
 var water_plane: MeshInstance3D
+var wf_drops: Array = []
 
 var snd_bg: AudioStreamPlayer
 var snd_tip: AudioStreamPlayer
@@ -290,6 +291,7 @@ func setup_3d_objects():
 				lf.position = Vector3(x, 2.5 + tier * 0.95, z)
 				add_child(lf)
 
+	wf_drops = ScenicWorld.build_zones(self)
 	WorldBuilder.create_gucchi_pit(self)
 
 	# 3D Desi Batsman holding the Danda in hands (never floating alone!)
@@ -979,6 +981,8 @@ func _process(delta):
 		input_lock_timer -= dt
 	if water_plane:
 		water_plane.position.x = sin(Time.get_ticks_msec() * 0.002) * 1.5
+	for wd in wf_drops:
+		wd.position.y = fmod(wd.position.y - 7.5 * dt + 14.0, 13.5) + 0.5
 	var t_now = Time.get_ticks_msec() * 0.008
 	if batsman_root:
 		batsman_root.position.y = abs(sin(t_now * 0.6)) * 0.03
