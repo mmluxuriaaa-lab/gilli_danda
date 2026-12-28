@@ -1,7 +1,7 @@
 extends Node3D
 
 enum Screen { HOME, MAP, SHOP, PLAY }
-enum State { READY_TIP, AIR_SWIPE, FLYING, FIELDER_CHASE, FIELD_RETURN, OUT_PHASE, WIN, GAMEOVER }
+enum State { READY_TIP, AIR_SWIPE, FLYING, FIELD_RETURN, OUT_PHASE, WIN, GAMEOVER }
 
 var screen: Screen = Screen.HOME
 var state: State = State.READY_TIP
@@ -89,9 +89,6 @@ var lbl_hud_target: Label
 var lbl_hud_info: Label
 var lbl_banner: Label
 var btn_hud_setting: Button
-var btn_power_shot: Button
-var crowd_cheer_timer: float = 0.0
-var crowd_list: Array = []
 var power_bar_fill: ColorRect
 
 var lbl_toss_res: Label
@@ -181,7 +178,7 @@ func setup_zen_audio():
 
 	snd_applause = AudioStreamPlayer.new()
 	snd_applause.stream = load("res://assets/audio/applause.wav")
-	snd_applause.volume_db = 2.0
+	snd_applause.volume_db = 2.5
 	add_child(snd_applause)
 
 	snd_wicket = AudioStreamPlayer.new()
@@ -226,8 +223,8 @@ func setup_3d_objects():
 	# Wooden Audience Benches & Seated Spectators around the Village Arena
 	var bench_mat = WorldBuilder.make_mat(Color(0.55, 0.30, 0.12), 0.7)
 	var crowd_cols = [Color(0.95, 0.25, 0.25), Color(0.20, 0.65, 0.95), Color(0.98, 0.80, 0.15), Color(0.25, 0.85, 0.45), Color(0.85, 0.35, 0.90)]
-	for b_i in range(28):
-		var ang = (float(b_i) / 28.0) * TAU
+	for b_i in range(24):
+		var ang = (float(b_i) / 24.0) * TAU
 		var rad = 145.0
 		var bx = sin(ang) * rad
 		var bz = 145.0 + cos(ang) * rad
@@ -245,8 +242,7 @@ func setup_3d_objects():
 			var spec = WorldBuilder.create_fielder_3d(self, crowd_cols[(b_i + int(abs(s_i))) % crowd_cols.size()])
 			spec.position = Vector3(bx + cos(ang) * s_i, 0.35, bz - sin(ang) * s_i)
 			spec.scale = Vector3(0.9, 0.78, 0.9)
-			spec.look_at(Vector3(0, 0.8, 145.0), Vector3.UP)
-			crowd_list.append(spec)
+			spec.look_at(Vector3(0, 0.8, 95.0), Vector3.UP)
 
 	# Animated Flowing River Strip across mid-field
 	water_plane = MeshInstance3D.new()
@@ -516,10 +512,6 @@ func build_luxury_ui():
 	power_bar_fill.position = Vector2(164, 269)
 	power_bar_fill.size = Vector2(10, 22)
 	hud_panel.add_child(power_bar_fill)
-	btn_power_shot = LangUI.make_pill_button("res://assets/ui/pill_emerald.png", ui_font, "POWER SHOT", Vector2(160, 1340), Vector2(400, 96), 28)
-	btn_power_shot.visible = false
-	btn_power_shot.pressed.connect(on_power_shot_btn)
-	hud_panel.add_child(btn_power_shot)
 
 	setting_modal = Control.new()
 	setting_modal.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -883,28 +875,6 @@ func start_level(lvl: int):
 	btn_bat_first.visible = false
 	btn_field_first.visible = false
 
-
-func on_power_shot_btn():
-	if screen != Screen.PLAY or paused or state != State.AIR_SWIPE:
-		return
-	btn_power_shot.visible = false
-	play_sfx(snd_hit)
-	sparkles.position = gilli_node.position
-	sparkles.restart()
-	sparkles.emitting = true
-	shake_timer = 0.30
-	crowd_cheer_timer = 2.5
-	var bat_mult = (1.0 + selected_bat * 0.25) * 1.45
-	gilli_vel = Vector3((randf() - 0.5) * 3.0, (14.5 * power_acc + 8.5) * bat_mult, (44.0 * power_acc + 25.0) * bat_mult)
-	batsman_root.rotation_degrees = Vector3(0, -65, 0)
-	danda_pivot.rotation_degrees = Vector3(-85, 25, 20)
-	bounce_count = 0
-	lbl_banner.text = "POWER SHOT!"
-	play_sfx(snd_applause)
-	btn_power_shot.visible = false
-				crowd_cheer_timer = 2.5
-				state = State.FLYING
-
 func _input(event):
 	if screen != Screen.PLAY or paused or input_lock_timer > 0.0:
 		return
@@ -929,9 +899,7 @@ func _input(event):
 			gilli_vel = Vector3((randf() - 0.5) * 4.0, 10.0 * ai_p + 5.0, 22.0 * ai_p + 12.0)
 			bounce_count = 0
 			lbl_banner.text = "विपक्षी ने शॉट मारा!"
-			btn_power_shot.visible = false
-				crowd_cheer_timer = 2.5
-				state = State.FLYING
+			state = State.FLYING
 		else:
 			play_sfx(snd_tip)
 			sparkles.position = gilli_node.position
@@ -940,7 +908,6 @@ func _input(event):
 			gilli_vel = Vector3(0.0, 8.6, 0.05)
 			danda_pivot.rotation_degrees = Vector3(-55, 0, -10)
 			lbl_banner.text = LangUI.tr_txt(lang, "step2_swipe")
-			btn_power_shot.visible = true
 			state = State.AIR_SWIPE
 
 	# Step 2 (Swipe Direction: Left / Straight / Right in Green Zone -> 150m to 300m Long Shot!)
@@ -966,8 +933,6 @@ func _input(event):
 				bounce_count = 0
 				lbl_banner.text = "ज़बरदस्त पावर स्वाइप शॉट!"
 				play_sfx(snd_applause)
-				btn_power_shot.visible = false
-				crowd_cheer_timer = 2.5
 				state = State.FLYING
 
 	elif state == State.OUT_PHASE:
@@ -1000,10 +965,6 @@ func _process(delta):
 	var dt = minf(delta, 0.05)
 	if input_lock_timer > 0.0:
 		input_lock_timer -= dt
-	if crowd_cheer_timer > 0.0:
-		crowd_cheer_timer -= dt
-		for c_i in range(crowd_list.size()):
-			crowd_list[c_i].position.y = 0.35 + abs(sin(t_now * 2.2 + c_i)) * 0.35
 	if water_plane:
 		water_plane.position.x = sin(Time.get_ticks_msec() * 0.002) * 1.5
 	var t_now = Time.get_ticks_msec() * 0.008
