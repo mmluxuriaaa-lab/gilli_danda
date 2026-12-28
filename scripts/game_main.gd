@@ -32,6 +32,7 @@ var swipe_start: Vector2 = Vector2.ZERO
 var input_lock_timer: float = 0.0
 var shake_timer: float = 0.0
 var chaser_f: Node3D
+var chaser_f: Node3D
 var chaser_fielder: Node3D
 var replay_timer: float = 0.0
 
