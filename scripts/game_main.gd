@@ -7,8 +7,6 @@ var screen: Screen = Screen.HOME
 var state: State = State.GUCCHI_READY
 var lang: int = 0
 var paused: bool = false
-var input_lock_timer: float = 0.0
-var swipe_start: Vector2 = Vector2.ZERO
 var music_on: bool = true
 var sfx_on: bool = true
 
@@ -105,7 +103,6 @@ var btn_retry: Button
 
 func _ready():
 	ui_font = LangUI.build_multilang_font()
-	load_game()
 	setup_zen_environment()
 	setup_zen_audio()
 	setup_3d_objects()
@@ -572,31 +569,6 @@ func build_luxury_ui():
 	btn_retry.pressed.connect(on_retry_pressed)
 	over_card.add_child(btn_retry)
 
-
-func save_game():
-	var cfg = ConfigFile.new()
-	cfg.set_value("progress", "coins", coins)
-	cfg.set_value("progress", "unlocked_level", unlocked_level)
-	cfg.set_value("progress", "best_dandas", best_dandas)
-	cfg.set_value("progress", "selected_bat", selected_bat)
-	cfg.set_value("progress", "owned_bats", owned_bats)
-	cfg.set_value("settings", "lang", lang)
-	cfg.set_value("settings", "music_on", music_on)
-	cfg.set_value("settings", "sfx_on", sfx_on)
-	cfg.save("user://gilli_danda_save.cfg")
-
-func load_game():
-	var cfg = ConfigFile.new()
-	if cfg.load("user://gilli_danda_save.cfg") == OK:
-		coins = cfg.get_value("progress", "coins", 150)
-		unlocked_level = cfg.get_value("progress", "unlocked_level", 1)
-		best_dandas = cfg.get_value("progress", "best_dandas", 0)
-		selected_bat = cfg.get_value("progress", "selected_bat", 0)
-		owned_bats = cfg.get_value("progress", "owned_bats", [true, false, false])
-		lang = cfg.get_value("settings", "lang", 0)
-		music_on = cfg.get_value("settings", "music_on", true)
-		sfx_on = cfg.get_value("settings", "sfx_on", true)
-
 func on_cycle_lang():
 	lang = (lang + 1) % 3
 	play_sfx(snd_tip)
@@ -722,7 +694,6 @@ func on_start_chase_pressed():
 	setup_round_positions()
 
 func switch_screen(s: Screen):
-	save_game()
 	screen = s
 	paused = false
 	home_panel.visible = (s == Screen.HOME)
@@ -775,7 +746,6 @@ func refresh_ui_texts():
 	btn_retry.text = LangUI.tr_txt(lang, "retry")
 
 func setup_round_positions():
-	input_lock_timer = 0.45
 	state = State.GUCCHI_READY
 	combo_hits = 0
 	bounce_count = 0
@@ -816,20 +786,10 @@ func start_level(lvl: int):
 func _input(event):
 	if screen != Screen.PLAY or paused:
 		return
-	if input_lock_timer > 0.0 or team_card.visible or toss_card.visible or innings_card.visible or win_card.visible or over_card.visible:
+	if team_card.visible or toss_card.visible or innings_card.visible or win_card.visible or over_card.visible:
 		return
-	if event is InputEventScreenTouch or (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT):
-		if event.pressed:
-			swipe_start = event.position
-			return
-		else:
-			if swipe_start.y < 180.0:
-				return
-			var delta_swipe = event.position - swipe_start
-			if delta_swipe.length() < 35.0 and state != State.OUT_PHASE:
-				lbl_banner.text = "उंगली ऊपर स्वाइप (Swipe Up) करें!"
-				return
-	else:
+	var is_tap = (event is InputEventScreenTouch and event.pressed) or (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT)
+	if not is_tap or event.position.y < 180.0:
 		return
 
 	var is_bat = (innings == 1 and player_bats_first) or (innings == 2 and not player_bats_first)
@@ -880,7 +840,7 @@ func _input(event):
 			var combo_mult = 1.0 + (combo_hits * 0.25)
 			var bat_mult = (1.0 + selected_bat * 0.25) * combo_mult
 			var aim_x = clamp((event.position.x - 360.0) / 360.0, -0.5, 0.5) * 2.0
-			gilli_vel = Vector3(aim_x, (10.5 * power_acc + 5.5) * bat_mult, (29.0 * power_acc + 16.0) * bat_mult)
+			gilli_vel = Vector3(aim_x, (8.8 * power_acc + 4.2) * bat_mult, (22.0 * power_acc + 11.0) * bat_mult)
 			danda_pivot.rotation_degrees = Vector3(65, 25, 15)
 			batsman_node.rotation_degrees = Vector3(0, -55, 0)
 			bounce_count = 0
@@ -909,8 +869,6 @@ func _process(delta):
 	if screen != Screen.PLAY or paused:
 		return
 	var dt = minf(delta, 0.05)
-	if input_lock_timer > 0.0:
-		input_lock_timer -= dt
 
 	if state == State.GUCCHI_READY or state == State.DHAR_READY:
 		power_acc = 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.005)
@@ -928,7 +886,7 @@ func _process(delta):
 		cam.position = cam.position.lerp(Vector3(0.8, 2.4, gilli_node.position.z - 5.5), 7.0 * dt)
 		cam.look_at(gilli_node.position + Vector3(0, 0.4, 6.0), Vector3.UP)
 		for f in fielders:
-			if gilli_node.position.distance_to(f.position + Vector3(0, 1.3, 0)) < 0.68:
+			if gilli_node.position.distance_to(f.position + Vector3(0, 1.3, 0)) < 1.15:
 				lives -= 1
 				play_sfx(snd_tip)
 				lbl_banner.text = LangUI.tr_txt(lang, "caught_out")
@@ -952,7 +910,7 @@ func _process(delta):
 		cam.position = cam.position.lerp(Vector3(1.1, 2.2, -3.6), 8.0 * dt)
 		cam.look_at(Vector3(0.0, 0.5, 1.5), Vector3.UP)
 		if gilli_node.position.z <= 0.25:
-			if abs(gilli_node.position.x) < 0.18:
+			if abs(gilli_node.position.x) < 0.38:
 				lives -= 1
 				play_sfx(snd_hit)
 				lbl_banner.text = LangUI.tr_txt(lang, "throw_out")
