@@ -1009,7 +1009,8 @@ func _process(delta):
 		if best_f and best_d < 900.0:
 			WorldBuilder.play_anim(best_f, "Run", true)
 			var run_dir = (Vector3(gilli_node.position.x, 0.0, gilli_node.position.z) - best_f.position).normalized()
-			best_f.position += run_dir * 7.5 * dt
+			best_f.rotation.y = atan2(gilli_node.position.x - best_f.position.x, gilli_node.position.z - best_f.position.z)
+			best_f.position = best_f.position.move_toward(Vector3(gilli_node.position.x, 0.0, gilli_node.position.z), 16.0 * dt)
 			best_f.look_at(Vector3(gilli_node.position.x, 0.0, gilli_node.position.z), Vector3.UP)
 			if bounce_count == 0 and gilli_node.position.y > 0.45 and gilli_node.position.y < 2.15 and best_d < 1.15:
 				gilli_node.position = best_f.position + Vector3(0.0, 1.48, 0.18)
