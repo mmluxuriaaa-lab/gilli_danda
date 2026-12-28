@@ -1017,7 +1017,7 @@ func _process(delta):
 		elif chase_phase == 2:
 			chase_timer -= dt
 			var hand_y = lerpf(1.35, 0.25, clampf(chase_timer / 0.45, 0.0, 1.0))
-			var r_hand = chase_runner.transform.basis.x * 0.22 - chase_runner.transform.basis.z * 0.45 + Vector3(0.0, clampf(hand_y, 0.22, 0.88), 0.0)
+			var r_hand = chase_runner.transform.basis.x * 0.22 + chase_runner.transform.basis.z * 0.45 + Vector3(0.0, clampf(hand_y, 0.22, 0.88), 0.0)
 			gilli_node.position = chase_runner.position + r_hand
 			cam.position = cam.position.lerp(chase_runner.position + Vector3(1.4, 2.1, -4.5), 8.5 * dt)
 			cam.look_at(gilli_node.position, Vector3.UP)
@@ -1078,7 +1078,7 @@ func _process(delta):
 			best_f.position += run_dir * 15.5 * dt
 			best_f.look_at(Vector3(gilli_node.position.x, 0.0, gilli_node.position.z), Vector3.UP)
 			if bounce_count == 0 and gilli_node.position.y > 1.75 and gilli_node.position.y < 2.50 and best_d < 1.15:
-				gilli_node.position = best_f.position - best_f.transform.basis.z * 0.42 + best_f.transform.basis.x * 0.22 + Vector3(0.0, 0.92, 0.0)
+				gilli_node.position = best_f.position + best_f.transform.basis.z * 0.44 + best_f.transform.basis.x * 0.22 + Vector3(0.0, 0.92, 0.0)
 				WorldBuilder.play_anim(best_f, "Jump", false)
 				var is_bat_c = (innings == 1 and player_bats_first) or (innings == 2 and not player_bats_first)
 				if is_bat_c:

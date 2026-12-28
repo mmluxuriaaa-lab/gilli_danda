@@ -56,6 +56,38 @@ static func create_gucchi_pit(parent: Node3D) -> Node3D:
 		pit.add_child(sw)
 	return pit
 
+static func add_face(r: Node3D):
+	var h = Node3D.new()
+	h.position = Vector3(0.0, 1.56, 0.12)
+	r.add_child(h)
+	var ew = make_mat(Color(0.98, 0.98, 0.98), 0.1)
+	var ep = make_mat(Color(0.08, 0.06, 0.05), 0.05)
+	var lp = make_mat(Color(0.75, 0.32, 0.28), 0.4)
+	for sx in [-0.05, 0.05]:
+		var e = MeshInstance3D.new()
+		var s = SphereMesh.new()
+		s.radius = 0.021
+		s.height = 0.036
+		e.mesh = s
+		e.material_override = ew
+		e.position = Vector3(sx, 0.02, 0.0)
+		h.add_child(e)
+		var p = MeshInstance3D.new()
+		var ps = SphereMesh.new()
+		ps.radius = 0.012
+		ps.height = 0.022
+		p.mesh = ps
+		p.material_override = ep
+		p.position = Vector3(sx, 0.02, 0.013)
+		h.add_child(p)
+	var m = MeshInstance3D.new()
+	var bm = BoxMesh.new()
+	bm.size = Vector3(0.055, 0.012, 0.012)
+	m.mesh = bm
+	m.material_override = lp
+	m.position = Vector3(0.0, -0.048, 0.006)
+	h.add_child(m)
+
 static func create_batsman_with_danda(parent: Node3D) -> Dictionary:
 	var root = Node3D.new()
 	parent.add_child(root)
@@ -68,9 +100,10 @@ static func create_batsman_with_danda(parent: Node3D) -> Dictionary:
 		tint_shirt(hum, Color(0.98, 0.52, 0.08))
 		play_anim(hum, "Idle")
 		root.add_child(hum)
+	add_face(root)
 
 	var hand_pivot = Node3D.new()
-	hand_pivot.position = Vector3(0.26, 1.05, 0.14)
+	hand_pivot.position = Vector3(0.32, 0.96, 0.28)
 	root.add_child(hand_pivot)
 
 	var danda = MeshInstance3D.new()
@@ -80,8 +113,8 @@ static func create_batsman_with_danda(parent: Node3D) -> Dictionary:
 	cm.height = 1.18
 	danda.mesh = cm
 	danda.material_override = make_mat(Color(0.48, 0.25, 0.10), 0.28, 0.15)
-	danda.position = Vector3(0.08, -0.42, 0.25)
-	danda.rotation_degrees = Vector3(28, 0, -12)
+	danda.position = Vector3(0.02, -0.36, 0.36)
+	danda.rotation_degrees = Vector3(44, 0, -8)
 	hand_pivot.add_child(danda)
 
 	return {"root": root, "hand": hand_pivot}
@@ -97,6 +130,7 @@ static func create_fielder_3d(parent: Node3D, jersey_col: Color) -> Node3D:
 		tint_shirt(hum, jersey_col)
 		play_anim(hum, "Idle")
 		root.add_child(hum)
+	add_face(root)
 	return root
 
 static func create_polished_gilli(parent: Node3D) -> Node3D:
