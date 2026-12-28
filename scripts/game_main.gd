@@ -1009,11 +1009,10 @@ func _process(delta):
 		if best_f and best_d < 900.0:
 			WorldBuilder.play_anim(best_f, "Run", true)
 			var run_dir = (Vector3(gilli_node.position.x, 0.0, gilli_node.position.z) - best_f.position).normalized()
-			best_f.rotation.y = atan2(gilli_node.position.x - best_f.position.x, gilli_node.position.z - best_f.position.z) + PI
-			best_f.position = best_f.position.move_toward(Vector3(gilli_node.position.x, 0.0, gilli_node.position.z), 16.0 * dt)
+			best_f.position += run_dir * 7.5 * dt
 			best_f.look_at(Vector3(gilli_node.position.x, 0.0, gilli_node.position.z), Vector3.UP)
-			if bounce_count == 0 and gilli_node.position.y > 1.75 and gilli_node.position.y < 2.50 and best_d < 1.15:
-				gilli_node.position = best_f.position + Vector3(0.42, 1.95, 0.15)
+			if bounce_count == 0 and gilli_node.position.y > 0.45 and gilli_node.position.y < 2.15 and best_d < 1.15:
+				gilli_node.position = best_f.position + Vector3(0.0, 1.48, 0.18)
 				WorldBuilder.play_anim(best_f, "Jump", false)
 				var is_bat_c = (innings == 1 and player_bats_first) or (innings == 2 and not player_bats_first)
 				if is_bat_c:
@@ -1034,20 +1033,6 @@ func _process(delta):
 		gilli_vel.y -= 13.5 * eff_dt
 		gilli_node.position += gilli_vel * eff_dt
 		gilli_node.rotate_x(16.0 * eff_dt)
-		for hb in ScenicWorld.house_boxes:
-			if gilli_node.position.y < 5.5 and abs(gilli_node.position.x - hb.x) < 4.2 and abs(gilli_node.position.z - hb.z) < 4.2:
-				gilli_vel.x = -gilli_vel.x * 0.55
-				gilli_vel.z = -gilli_vel.z * 0.55
-				gilli_node.position += gilli_vel.normalized() * 0.8
-				play_sfx(snd_hit)
-				lbl_banner.text = "घर की दीवार से टकराकर गिल्ली वापस उछली!"
-				break
-		for ts in ScenicWorld.tree_spots:
-			if gilli_node.position.y > 2.2 and gilli_node.position.y < 6.5 and abs(gilli_node.position.x - ts.x) < 2.0 and abs(gilli_node.position.z - ts.z) < 2.0:
-				gilli_vel = Vector3(0.0, -2.5, 0.0)
-				play_sfx(snd_tip)
-				lbl_banner.text = "पेड़ की टहनियों में अटक कर गिल्ली नीचे गिरी!"
-				break
 
 		var shake_off = Vector3.ZERO
 		if shake_timer > 0.0:
