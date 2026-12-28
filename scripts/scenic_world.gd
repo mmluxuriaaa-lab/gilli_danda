@@ -10,7 +10,12 @@ static func spawn_glb(parent: Node3D, path: String, pos: Vector3, sc: float, rot
 		inst.rotation_degrees = Vector3(0.0, rot_y, 0.0)
 		parent.add_child(inst)
 
+static var house_boxes: Array = []
+static var tree_spots: Array = []
+
 static func build_zones(parent: Node3D) -> Array:
+	house_boxes.clear()
+	tree_spots.clear()
 	var drops: Array = []
 
 	# 1. 200m+ Barren Clean Mud Ground Zone
@@ -32,14 +37,17 @@ static func build_zones(parent: Node3D) -> Array:
 		var rot = -90.0 if hx > 0 else 90.0
 		if h_i % 2 == 0:
 			spawn_glb(parent, "res://assets/models/hut.glb", Vector3(hx, 0.0, hz), 4.2, rot)
+			house_boxes.append(Vector3(hx, 0.0, hz))
 		else:
 			spawn_glb(parent, "res://assets/models/house.glb", Vector3(hx, 0.0, hz), 3.8, rot)
+			house_boxes.append(Vector3(hx, 0.0, hz))
 
 	# 3. Dense Real 3D Trees & 50m Colorful Flower Gardens across the entire field
 	for t_i in range(60):
 		var tz = 10.0 + t_i * 9.0
 		var offset = (t_i % 4) * 9.0
 		spawn_glb(parent, "res://assets/models/trees.glb", Vector3(11.0 + offset, 0.0, tz), 2.8, t_i * 35.0)
+		tree_spots.append(Vector3(11.0 + offset, 0.0, tz))
 		spawn_glb(parent, "res://assets/models/trees.glb", Vector3(-11.0 - offset, 0.0, tz), 1.8, -t_i * 35.0)
 
 	for fl_i in range(36):
