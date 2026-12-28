@@ -278,7 +278,10 @@ func setup_3d_objects():
 	batsman_hand = bat_pack["hand"]
 	batsman_root.position = Vector3(-0.55, 0.0, 0.35)
 	batsman_root.rotation_degrees = Vector3(0, -15, 0)
-	WorldBuilder.play_anim(batsman_root, "Idle")
+	WorldBuilder.play_anim(batsman_root, "Idle", true)
+	for f in fielders:
+		if is_instance_valid(f):
+			WorldBuilder.play_anim(f, "Idle", true)
 	danda_pivot = batsman_hand
 
 	for t_i in range(5):
@@ -837,7 +840,10 @@ func setup_round_positions():
 	gilli_node.rotation = Vector3.ZERO
 	gilli_vel = Vector3.ZERO
 	batsman_root.rotation_degrees = Vector3(0, -15, 0)
-	WorldBuilder.play_anim(batsman_root, "Idle")
+	WorldBuilder.play_anim(batsman_root, "Idle", true)
+	for f in fielders:
+		if is_instance_valid(f):
+			WorldBuilder.play_anim(f, "Idle", true)
 	danda_pivot.rotation_degrees = Vector3(35, 0, 0)
 	var is_bat = (innings == 1 and player_bats_first) or (innings == 2 and not player_bats_first)
 	lbl_banner.text = LangUI.tr_txt(lang, "step1_tip") if is_bat else "विपक्षी बैटिंग: शॉट देखने के लिए टैप करें!"
@@ -1000,7 +1006,7 @@ func _process(delta):
 			if fd < best_d:
 				best_d = fd
 				best_f = f
-		if best_f and best_d < 35.0:
+		if best_f and best_d < 900.0:
 			WorldBuilder.play_anim(best_f, "Run", true)
 			var run_dir = (Vector3(gilli_node.position.x, 0.0, gilli_node.position.z) - best_f.position).normalized()
 			best_f.position += run_dir * 7.5 * dt
