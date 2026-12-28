@@ -1,7 +1,7 @@
 extends Node3D
 
 enum Screen { HOME, MAP, SHOP, PLAY }
-enum State { READY_TIP, AIR_SWIPE, FLYING, FIELD_RETURN, OUT_PHASE, WIN, GAMEOVER }
+enum State { READY_TIP, AIR_SWIPE, FLYING, FIELDER_CHASE, FIELD_RETURN, OUT_PHASE, WIN, GAMEOVER }
 
 var screen: Screen = Screen.HOME
 var state: State = State.READY_TIP
@@ -31,6 +31,7 @@ var bounce_count: int = 0
 var swipe_start: Vector2 = Vector2.ZERO
 var input_lock_timer: float = 0.0
 var shake_timer: float = 0.0
+var chaser_f: Node3D
 var chaser_fielder: Node3D
 var replay_timer: float = 0.0
 
