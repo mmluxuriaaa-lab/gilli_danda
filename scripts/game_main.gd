@@ -1012,8 +1012,8 @@ func _process(delta):
 			best_f.rotation.y = atan2(gilli_node.position.x - best_f.position.x, gilli_node.position.z - best_f.position.z) + PI
 			best_f.position = best_f.position.move_toward(Vector3(gilli_node.position.x, 0.0, gilli_node.position.z), 16.0 * dt)
 			best_f.look_at(Vector3(gilli_node.position.x, 0.0, gilli_node.position.z), Vector3.UP)
-			if bounce_count == 0 and gilli_node.position.y > 1.35 and gilli_node.position.y < 2.35 and best_d < 1.15:
-				gilli_node.position = best_f.position + Vector3(0.36, 1.65, -0.22)
+			if bounce_count == 0 and gilli_node.position.y > 1.75 and gilli_node.position.y < 2.50 and best_d < 1.15:
+				gilli_node.position = best_f.position + Vector3(0.42, 1.95, 0.15)
 				WorldBuilder.play_anim(best_f, "Jump", false)
 				var is_bat_c = (innings == 1 and player_bats_first) or (innings == 2 and not player_bats_first)
 				if is_bat_c:
