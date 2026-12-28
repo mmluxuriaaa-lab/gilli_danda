@@ -1005,7 +1005,8 @@ func _process(delta):
 			var c_dist = chase_runner.position.distance_to(c_target)
 			if c_dist > 0.05:
 				chase_runner.look_at(c_target, Vector3.UP)
-			chase_runner.position = chase_runner.position.move_toward(c_target, maxf(14.0, c_dist * 1.8) * dt)
+			chase_runner.position = chase_runner.position.move_toward(c_target, maxf(16.0, c_dist * 2.1) * dt)
+			chase_runner.position.y = abs(sin(Time.get_ticks_msec() * 0.018)) * 0.14
 			cam.position = cam.position.lerp(chase_runner.position + Vector3(1.8, 2.5, -5.5), 7.5 * dt)
 			cam.look_at(gilli_node.position + Vector3(0.0, 0.6, 0.0), Vector3.UP)
 			if c_dist < 1.1:
@@ -1015,7 +1016,8 @@ func _process(delta):
 				WorldBuilder.play_anim(chase_runner, "SwordSlash", false)
 		elif chase_phase == 2:
 			chase_timer -= dt
-			var r_hand = chase_runner.transform.basis.x * 0.32 - chase_runner.transform.basis.z * 0.28 + Vector3(0.0, 1.05, 0.0)
+			var hand_y = lerpf(1.35, 0.25, clampf(chase_timer / 0.45, 0.0, 1.0))
+			var r_hand = chase_runner.transform.basis.x * 0.28 - chase_runner.transform.basis.z * 0.34 + Vector3(0.0, hand_y, 0.0)
 			gilli_node.position = chase_runner.position + r_hand
 			cam.position = cam.position.lerp(chase_runner.position + Vector3(1.4, 2.1, -4.5), 8.5 * dt)
 			cam.look_at(gilli_node.position, Vector3.UP)
@@ -1051,7 +1053,12 @@ func _process(delta):
 					if you_bat:
 						lbl_banner.text = "आपकी टीम: +" + str(measured_dandas) + "m! (अगले शॉट के लिए टैप करें)"
 					else:
-						lbl_banner.text = "विपक्षी टीम: +" + str(measured_dandas) + "m! (अगली गेंद के लिए टैप करें)"
+						lbl_banner.text = "विपक्षी टीम: +" + str(mini(measured_dandas, 48)) + "m! (टैप करें)"
+						if innings == 2 and opp_score > team_score:
+							lbl_over_title.text = "विपक्षी टीम जीत गई!"
+							over_card.visible = true
+							state = State.GAMEOVER
+							return
 				state = State.OUT_PHASE
 
 	elif state == State.FLYING:
@@ -1165,21 +1172,26 @@ func _process(delta):
 							state = State.FIELDER_CHASE
 				else:
 					# Fair AI Score Balance (Cap AI score in early levels 1-5 to 30-60 runs)
-					var ai_cap = 35 + current_level * 6
-					var ai_gain = mini(measured_dandas, 14)
-					if (randi() % 100) < 42 or (opp_score + ai_gain) >= ai_cap:
-						opp_wickets -= 1
-						play_sfx(snd_win)
-						lbl_banner.text = "शानदार कैच! विपक्षी आउट! (" + str(opp_wickets) + " बाकी)"
-					else:
-						opp_score += ai_gain
-						lbl_banner.text = "विपक्षी टीम: +" + str(ai_gain) + "m! (टैप करें)"
-					if innings == 2 and opp_score > team_score:
-						lbl_over_title.text = "विपक्षी टीम जीत गई!"
-						over_card.visible = true
-						state = State.GAMEOVER
-					else:
-						state = State.OUT_PHASE
+					var ai_cap = 55 + current_level * 12
+					var ai_gain = mini(measured_dandas, 48)
+					if (opp_score + ai_gain) >= ai_cap:
+						ai_gain = maxi(5, ai_cap - opp_score - 2)
+					opp_score += ai_gain
+					lbl_banner.text = "विपक्षी ने " + str(ai_gain) + "m मारा! फील्डर दौड़ा..."
+					chase_phase = 1
+					chase_timer = 0.0
+					chase_runner = null
+					var best_ai_cd = 99999.0
+					for cf in fielders:
+						if is_instance_valid(cf):
+							WorldBuilder.play_anim(cf, "Idle", true)
+							var cd = cf.position.distance_to(gilli_node.position)
+							if cd < best_ai_cd:
+								best_ai_cd = cd
+								chase_runner = cf
+					if chase_runner:
+						WorldBuilder.play_anim(chase_runner, "Run", true)
+					state = State.FIELDER_CHASE
 
 	var cur_m = maxi(int(gilli_node.position.z), 0)
 	lbl_hud_lvl.text = "Lvl " + str(current_level) + " | 🪙" + str(coins) + " | 💎" + str(diamonds)
