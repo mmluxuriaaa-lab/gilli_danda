@@ -149,7 +149,8 @@ func setup_zen_environment():
 	add_child(sun)
 
 	cam = Camera3D.new()
-	cam.fov = 52.0
+	cam.fov = 58.0
+	get_viewport().msaa_3d = Viewport.MSAA_4X
 	cam.position = Vector3(1.65, 2.35, -5.2)
 	cam.look_at(Vector3(0.0, 1.0, 10.0), Vector3.UP)
 	add_child(cam)
@@ -922,7 +923,7 @@ func _input(event):
 				batsman_root.rotation_degrees = Vector3(0, -65, 0)
 				danda_pivot.rotation_degrees = Vector3(-85, 25, 20)
 				bounce_count = 0
-				WorldBuilder.play_anim(batsman_root, "SwordSlash")
+				WorldBuilder.play_anim(batsman_root, "SwordSlash", false)
 				lbl_banner.text = "ज़बरदस्त पावर स्वाइप शॉट!"
 				if sfx_on:
 					snd_whoosh.pitch_scale = clamp(gilli_vel.length() / 42.0, 0.85, 1.35)
@@ -1000,10 +1001,13 @@ func _process(delta):
 				best_d = fd
 				best_f = f
 		if best_f and best_d < 35.0:
+			WorldBuilder.play_anim(best_f, "Run", true)
 			var run_dir = (Vector3(gilli_node.position.x, 0.0, gilli_node.position.z) - best_f.position).normalized()
 			best_f.position += run_dir * 7.5 * dt
 			best_f.look_at(Vector3(gilli_node.position.x, 0.0, gilli_node.position.z), Vector3.UP)
-			if gilli_node.position.y > 0.25 and gilli_node.position.y < 1.95 and best_d < 1.05:
+			if bounce_count == 0 and gilli_node.position.y > 0.45 and gilli_node.position.y < 2.15 and best_d < 1.15:
+				gilli_node.position = best_f.position + Vector3(0.0, 1.48, 0.18)
+				WorldBuilder.play_anim(best_f, "Jump", false)
 				var is_bat_c = (innings == 1 and player_bats_first) or (innings == 2 and not player_bats_first)
 				if is_bat_c:
 					lives -= 1

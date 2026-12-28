@@ -31,21 +31,21 @@ static func build_zones(parent: Node3D) -> Array:
 		var hx = (18.0 + (h_i % 3) * 14.0) * (1.0 if h_i % 2 == 0 else -1.0)
 		var rot = -90.0 if hx > 0 else 90.0
 		if h_i % 2 == 0:
-			spawn_glb(parent, "res://assets/models/hut.glb", Vector3(hx, 0.0, hz), 2.8, rot)
+			spawn_glb(parent, "res://assets/models/hut.glb", Vector3(hx, 0.0, hz), 4.2, rot)
 		else:
-			spawn_glb(parent, "res://assets/models/house.glb", Vector3(hx, 0.0, hz), 2.5, rot)
+			spawn_glb(parent, "res://assets/models/house.glb", Vector3(hx, 0.0, hz), 3.8, rot)
 
 	# 3. Dense Real 3D Trees & 50m Colorful Flower Gardens across the entire field
 	for t_i in range(60):
 		var tz = 10.0 + t_i * 9.0
 		var offset = (t_i % 4) * 9.0
-		spawn_glb(parent, "res://assets/models/trees.glb", Vector3(11.0 + offset, 0.0, tz), 1.8, t_i * 35.0)
+		spawn_glb(parent, "res://assets/models/trees.glb", Vector3(11.0 + offset, 0.0, tz), 2.8, t_i * 35.0)
 		spawn_glb(parent, "res://assets/models/trees.glb", Vector3(-11.0 - offset, 0.0, tz), 1.8, -t_i * 35.0)
 
 	for fl_i in range(36):
 		var fz = 125.0 + (fl_i % 12) * 5.5
 		var fx = (7.5 + (fl_i % 3) * 6.5) * (1.0 if fl_i < 18 else -1.0)
-		spawn_glb(parent, "res://assets/models/nature.glb", Vector3(fx, 0.0, fz), 2.2, fl_i * 25.0)
+		spawn_glb(parent, "res://assets/models/nature.glb", Vector3(fx, 0.0, fz), 3.2, fl_i * 25.0)
 
 	# 4. Rocky Cliff & Flowing Animated Waterfall (x = 26m, z = 115m)
 	var cliff = MeshInstance3D.new()

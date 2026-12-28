@@ -22,14 +22,17 @@ static func tint_shirt(node: Node, col: Color):
 				c.set_surface_override_material(0, dup)
 		tint_shirt(c, col)
 
-static func play_anim(node: Node, hint: String):
+static func play_anim(node: Node, hint: String, loop: bool = true):
 	for c in node.get_children():
 		if c is AnimationPlayer:
 			for a in c.get_animation_list():
 				if hint in a:
+					var anim = c.get_animation(a)
+					if anim:
+						anim.loop_mode = Animation.LOOP_LINEAR if loop else Animation.LOOP_NONE
 					c.play(a)
 					return
-		play_anim(c, hint)
+		play_anim(c, hint, loop)
 
 static func create_gucchi_pit(parent: Node3D) -> Node3D:
 	var pit = Node3D.new()
@@ -60,7 +63,7 @@ static func create_batsman_with_danda(parent: Node3D) -> Dictionary:
 	var scene: PackedScene = load("res://assets/models/human.glb")
 	if scene:
 		var hum = scene.instantiate()
-		hum.scale = Vector3(0.38, 0.38, 0.38)
+		hum.scale = Vector3(0.46, 0.46, 0.46)
 		hum.rotation_degrees = Vector3(0, 180, 0)
 		tint_shirt(hum, Color(0.98, 0.52, 0.08))
 		play_anim(hum, "Idle")
@@ -89,7 +92,7 @@ static func create_fielder_3d(parent: Node3D, jersey_col: Color) -> Node3D:
 	var scene: PackedScene = load("res://assets/models/human.glb")
 	if scene:
 		var hum = scene.instantiate()
-		hum.scale = Vector3(0.38, 0.38, 0.38)
+		hum.scale = Vector3(0.46, 0.46, 0.46)
 		hum.rotation_degrees = Vector3(0, 180, 0)
 		tint_shirt(hum, jersey_col)
 		play_anim(hum, "Idle")
