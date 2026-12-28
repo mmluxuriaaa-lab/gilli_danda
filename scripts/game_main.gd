@@ -1,7 +1,7 @@
 extends Node3D
 
 enum Screen { HOME, MAP, SHOP, PLAY }
-enum State { READY_TIP, AIR_SWIPE, FLYING, THROW_PHASE, OUT_PHASE, WIN, GAMEOVER }
+enum State { READY_TIP, AIR_SWIPE, FLYING, FIELD_RETURN, OUT_PHASE, WIN, GAMEOVER }
 
 var screen: Screen = Screen.HOME
 var state: State = State.READY_TIP
@@ -31,6 +31,8 @@ var bounce_count: int = 0
 var swipe_start: Vector2 = Vector2.ZERO
 var input_lock_timer: float = 0.0
 var shake_timer: float = 0.0
+var chaser_fielder: Node3D
+var replay_timer: float = 0.0
 
 var gilli_node: Node3D
 var batsman_root: Node3D
@@ -835,6 +837,8 @@ func refresh_ui_texts():
 func setup_round_positions():
 	input_lock_timer = 0.45
 	state = State.READY_TIP
+	cam.position = Vector3(1.15, 2.15, -3.8)
+	cam.look_at(Vector3(0.0, 0.9, 10.0), Vector3.UP)
 	bounce_count = 0
 	gilli_node.position = Vector3(0.0, 0.12, 0.55)
 	gilli_node.rotation = Vector3.ZERO
@@ -961,6 +965,12 @@ func _process(delta):
 		input_lock_timer -= dt
 	if water_plane:
 		water_plane.position.x = sin(Time.get_ticks_msec() * 0.002) * 1.5
+	var t_now = Time.get_ticks_msec() * 0.008
+	if batsman_root:
+		batsman_root.position.y = abs(sin(t_now * 0.6)) * 0.03
+	for f in fielders:
+		if is_instance_valid(f):
+			f.position.y = abs(sin(t_now + f.position.x)) * 0.08
 
 	# Timing / Power Meter (Green Zone = >0.68)
 	if state == State.READY_TIP:
@@ -983,7 +993,33 @@ func _process(delta):
 			state = State.OUT_PHASE
 
 	elif state == State.FLYING:
-		# Slow-Motion cinematic effect when Gilli flies past 100m!
+		# Nearest fielder runs toward landing spot for a real live catch!
+		var best_f: Node3D = null
+		var best_d: float = 9999.0
+		for f in fielders:
+			var fd = f.position.distance_to(Vector3(gilli_node.position.x, 0.0, gilli_node.position.z))
+			if fd < best_d:
+				best_d = fd
+				best_f = f
+		if best_f and best_d < 35.0:
+			var run_dir = (Vector3(gilli_node.position.x, 0.0, gilli_node.position.z) - best_f.position).normalized()
+			best_f.position += run_dir * 7.5 * dt
+			best_f.look_at(Vector3(gilli_node.position.x, 0.0, gilli_node.position.z), Vector3.UP)
+			if gilli_node.position.y > 0.25 and gilli_node.position.y < 1.95 and best_d < 1.05:
+				var is_bat_c = (innings == 1 and player_bats_first) or (innings == 2 and not player_bats_first)
+				if is_bat_c:
+					lives -= 1
+				else:
+					opp_wickets -= 1
+				play_sfx(snd_wicket)
+				sparkles.position = gilli_node.position
+				sparkles.restart()
+				sparkles.emitting = true
+				lbl_banner.text = "★ ACTION REPLAY: शानदार रनिंग कैच! ★"
+				replay_timer = 1.6
+				state = State.OUT_PHASE
+				return
+
 		var time_scale = 0.65 if gilli_node.position.z > 100.0 else 1.0
 		var eff_dt = dt * time_scale
 		gilli_vel.y -= 13.5 * eff_dt
