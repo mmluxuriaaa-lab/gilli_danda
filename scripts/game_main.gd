@@ -1015,14 +1015,16 @@ func _process(delta):
 				WorldBuilder.play_anim(chase_runner, "SwordSlash", false)
 		elif chase_phase == 2:
 			chase_timer -= dt
-			gilli_node.position = chase_runner.position + Vector3(0.24, 1.45, -0.15)
-			cam.position = cam.position.lerp(chase_runner.position + Vector3(1.6, 2.3, -5.0), 8.0 * dt)
+			var r_hand = chase_runner.transform.basis.x * 0.32 - chase_runner.transform.basis.z * 0.28 + Vector3(0.0, 1.05, 0.0)
+			gilli_node.position = chase_runner.position + r_hand
+			cam.position = cam.position.lerp(chase_runner.position + Vector3(1.4, 2.1, -4.5), 8.5 * dt)
 			cam.look_at(gilli_node.position, Vector3.UP)
 			if chase_timer <= 0.0:
 				chase_phase = 3
-				var c_pit = Vector3(0.0, 0.25, 0.55)
+				var spread_x = 0.0 if randf() < 0.30 else randf_range(-1.4, 1.4)
+				var c_pit = Vector3(spread_x, 0.15, 0.55)
 				var to_cpit = c_pit - gilli_node.position
-				var fl_t = clampf(to_cpit.length() / 32.0, 0.45, 1.35)
+				var fl_t = clampf(to_cpit.length() / 34.0, 0.45, 1.30)
 				chase_throw_vel = Vector3(to_cpit.x / fl_t, 0.5 * 14.0 * fl_t, to_cpit.z / fl_t)
 				WorldBuilder.play_anim(chase_runner, "Idle", true)
 		elif chase_phase == 3:
@@ -1031,11 +1033,25 @@ func _process(delta):
 			gilli_node.rotate_x(18.0 * dt)
 			cam.position = cam.position.lerp(gilli_node.position + Vector3(1.8, 2.4, -5.5), 8.5 * dt)
 			cam.look_at(gilli_node.position, Vector3.UP)
-			if gilli_node.position.z <= 1.2 or gilli_node.position.y <= 0.12:
+			if gilli_node.position.z <= 1.1 or gilli_node.position.y <= 0.12:
+				var hit_gabbi = abs(gilli_node.position.x) <= 0.48
 				gilli_node.position = Vector3(0.0, 0.12, 0.55)
 				gilli_node.rotation = Vector3.ZERO
 				chase_phase = 0
-				lbl_banner.text = "आपकी टीम: +" + str(measured_dandas) + "m! (अगले शॉट के लिए टैप करें)"
+				var you_bat = (innings == 1 and player_bats_first) or (innings == 2 and not player_bats_first)
+				if hit_gabbi:
+					shake_timer = 0.45
+					if you_bat:
+						lives = max(0, lives - 1)
+						lbl_banner.text = "डायरेक्ट गब्बी हिट! आप आउट! (" + str(lives) + " विकेट बाकी)"
+					else:
+						opp_wickets = max(0, opp_wickets - 1)
+						lbl_banner.text = "डायरेक्ट गब्बी हिट! विपक्षी आउट! (" + str(opp_wickets) + " विकेट बाकी)"
+				else:
+					if you_bat:
+						lbl_banner.text = "आपकी टीम: +" + str(measured_dandas) + "m! (अगले शॉट के लिए टैप करें)"
+					else:
+						lbl_banner.text = "विपक्षी टीम: +" + str(measured_dandas) + "m! (अगली गेंद के लिए टैप करें)"
 				state = State.OUT_PHASE
 
 	elif state == State.FLYING:
