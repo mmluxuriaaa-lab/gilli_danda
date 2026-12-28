@@ -52,6 +52,8 @@ var snd_hit: AudioStreamPlayer
 var snd_win: AudioStreamPlayer
 var snd_applause: AudioStreamPlayer
 var snd_wicket: AudioStreamPlayer
+var snd_whoosh: AudioStreamPlayer
+var snd_bounce: AudioStreamPlayer
 
 var ui_root: Control
 var home_panel: Control
@@ -185,6 +187,16 @@ func setup_zen_audio():
 	snd_wicket.stream = load("res://assets/audio/wicket.wav")
 	snd_wicket.volume_db = -2.0
 	add_child(snd_wicket)
+
+	snd_whoosh = AudioStreamPlayer.new()
+	snd_whoosh.stream = load("res://assets/audio/whoosh.wav")
+	snd_whoosh.volume_db = -5.0
+	add_child(snd_whoosh)
+
+	snd_bounce = AudioStreamPlayer.new()
+	snd_bounce.stream = load("res://assets/audio/bounce_dirt.wav")
+	snd_bounce.volume_db = -6.0
+	add_child(snd_bounce)
 
 func play_sfx(p: AudioStreamPlayer):
 	if not sfx_on:
@@ -932,7 +944,9 @@ func _input(event):
 				danda_pivot.rotation_degrees = Vector3(-85, 25, 20)
 				bounce_count = 0
 				lbl_banner.text = "ज़बरदस्त पावर स्वाइप शॉट!"
-				play_sfx(snd_applause)
+				if sfx_on:
+					snd_whoosh.pitch_scale = clamp(gilli_vel.length() / 42.0, 0.85, 1.35)
+					snd_whoosh.play()
 				state = State.FLYING
 
 	elif state == State.OUT_PHASE:
@@ -1043,7 +1057,9 @@ func _process(delta):
 			var imp = abs(gilli_vel.y)
 			if imp > 2.4 and gilli_vel.z > 3.0:
 				bounce_count += 1
-				play_sfx(snd_tip)
+				if sfx_on:
+					snd_bounce.pitch_scale = clamp(imp / 10.0, 0.75, 1.25)
+					snd_bounce.play()
 				sparkles.position = gilli_node.position
 				sparkles.restart()
 				sparkles.emitting = true
@@ -1055,6 +1071,10 @@ func _process(delta):
 				gilli_node.position.y = 0.06
 				gilli_node.rotation = Vector3(0.0, gilli_node.rotation.y, 0.0)
 				measured_dandas = maxi(int(gilli_node.position.z), 1)
+				var b_now = (innings == 1 and player_bats_first) or (innings == 2 and not player_bats_first)
+				if b_now:
+						coins += maxi(int(measured_dandas / 10), 1)
+					save_game()
 				var is_bat = (innings == 1 and player_bats_first) or (innings == 2 and not player_bats_first)
 				if is_bat:
 					# Very low catch chance so player enjoys big shots & wins easily!
@@ -1070,8 +1090,7 @@ func _process(delta):
 						lbl_banner.text = LangUI.tr_txt(lang, "caught_out") + " (" + str(lives) + " बाकी)"
 						state = State.OUT_PHASE
 					else:
-						team_score += measured_dandas
-						if measured_dandas > best_dandas:
+								if measured_dandas > best_dandas:
 							best_dandas = measured_dandas
 						if innings == 2 and team_score > opp_score:
 							coins += 50 + current_level * 8
