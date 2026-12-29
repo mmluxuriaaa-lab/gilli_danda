@@ -238,6 +238,16 @@ func setup_zen_environment():
 		stars_group.add_child(st)
 	stars_group.visible = false
 	add_child(stars_group)
+	var b_mat = StandardMaterial3D.new()
+	b_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	b_mat.albedo_color = Color(0.98, 0.98, 0.98)
+	var b200 = MeshInstance3D.new()
+	var bm200 = BoxMesh.new()
+	bm200.size = Vector3(48.0, 0.04, 0.5)
+	b200.mesh = bm200
+	b200.material_override = b_mat
+	b200.position = Vector3(0.0, 0.03, 200.0)
+	add_child(b200)
 
 	cam = Camera3D.new()
 	cam.fov = 58.0
@@ -1329,7 +1339,7 @@ func _process(delta):
 			shake_timer -= dt
 			shake_off = Vector3((randf() - 0.5) * 0.35, (randf() - 0.5) * 0.35, 0.0)
 
-		var target_cam = Vector3(gilli_node.position.x * 0.92, max(gilli_node.position.y * 0.55 + 2.6, 2.4), gilli_node.position.z - 7.5) + shake_off
+		var target_cam = Vector3(2.0, 2.5, -5.5) + shake_off if gilli_node.position.z < 28.0 else Vector3(gilli_node.position.x * 0.92, max(gilli_node.position.y * 0.55 + 2.6, 2.4), gilli_node.position.z - 8.5) + shake_off
 		cam.position = cam.position.lerp(target_cam, 7.5 * dt)
 		cam.look_at(gilli_node.position + Vector3(0, 0.3, 10.0), Vector3.UP)
 
@@ -1358,7 +1368,7 @@ func _process(delta):
 					# Very low catch chance so player enjoys big shots & wins easily!
 					var caught = false
 					for f in fielders:
-						if gilli_node.position.distance_to(f.position) < 0.85:
+						if bounce_count == 0 and gilli_node.position.distance_to(f.position) < 0.85:
 							caught = true
 							break
 					if caught:
