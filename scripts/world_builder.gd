@@ -100,7 +100,6 @@ static func create_batsman_with_danda(parent: Node3D) -> Dictionary:
 		tint_shirt(hum, Color(0.98, 0.52, 0.08))
 		play_anim(hum, "Idle")
 		root.add_child(hum)
-	add_face(root)
 
 	var hand_pivot = Node3D.new()
 	hand_pivot.position = Vector3(0.22, 0.88, 0.10)
@@ -113,8 +112,8 @@ static func create_batsman_with_danda(parent: Node3D) -> Dictionary:
 	cm.height = 1.18
 	danda.mesh = cm
 	danda.material_override = make_mat(Color(0.48, 0.25, 0.10), 0.28, 0.15)
-	danda.position = Vector3(0.02, 0.26, 0.20)
-	danda.rotation_degrees = Vector3(24, 0, -12)
+	danda.position = Vector3(0.02, 0.20, 0.34)
+	danda.rotation_degrees = Vector3(52, 0, -10)
 	hand_pivot.add_child(danda)
 
 	return {"root": root, "hand": hand_pivot}
@@ -130,7 +129,6 @@ static func create_fielder_3d(parent: Node3D, jersey_col: Color) -> Node3D:
 		tint_shirt(hum, jersey_col)
 		play_anim(hum, "Idle")
 		root.add_child(hum)
-	add_face(root)
 	return root
 
 static func create_polished_gilli(parent: Node3D) -> Node3D:
