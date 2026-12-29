@@ -1017,7 +1017,7 @@ func _process(delta):
 		elif chase_phase == 2:
 			chase_timer -= dt
 			var hand_y = lerpf(1.35, 0.25, clampf(chase_timer / 0.45, 0.0, 1.0))
-			var r_hand = chase_runner.transform.basis.x * 0.22 - chase_runner.transform.basis.z * 0.36 + Vector3(0.0, clampf(hand_y, 0.22, 0.78), 0.0)
+			var r_hand = chase_runner.transform.basis.x * 0.25 - chase_runner.transform.basis.z * 0.30 + Vector3(0.0, clampf(hand_y, 0.22, 0.85), 0.0)
 			gilli_node.position = chase_runner.position + r_hand
 			cam.position = cam.position.lerp(chase_runner.position + Vector3(1.4, 2.1, -4.5), 8.5 * dt)
 			cam.look_at(gilli_node.position, Vector3.UP)
