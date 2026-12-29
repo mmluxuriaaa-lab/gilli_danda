@@ -50,6 +50,10 @@ var btn_set_weather = null
 var env_ref = null
 var sky_mat_ref = null
 var sun_ref = null
+var sun_disc = null
+var moon_disc = null
+var stars_group = null
+
 
 var chase_phase: int = 0
 var chase_runner: Node3D = null
@@ -169,6 +173,44 @@ func setup_zen_environment():
 	sun.directional_shadow_max_distance = 130.0
 	add_child(sun)
 	sun_ref = sun
+	sun_disc = MeshInstance3D.new()
+	var sd_m = SphereMesh.new()
+	sd_m.radius = 6.5
+	sd_m.height = 13.0
+	sun_disc.mesh = sd_m
+	var sd_mat = StandardMaterial3D.new()
+	sd_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sd_mat.albedo_color = Color(1.0, 0.95, 0.72)
+	sun_disc.material_override = sd_mat
+	sun_disc.position = Vector3(45.0, 95.0, 165.0)
+	add_child(sun_disc)
+	moon_disc = MeshInstance3D.new()
+	var md_m = SphereMesh.new()
+	md_m.radius = 5.2
+	md_m.height = 10.4
+	moon_disc.mesh = md_m
+	var md_mat = StandardMaterial3D.new()
+	md_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	md_mat.albedo_color = Color(0.95, 0.97, 1.0)
+	moon_disc.material_override = md_mat
+	moon_disc.position = Vector3(-42.0, 88.0, 165.0)
+	moon_disc.visible = false
+	add_child(moon_disc)
+	stars_group = Node3D.new()
+	var st_mat = StandardMaterial3D.new()
+	st_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	st_mat.albedo_color = Color(1.0, 1.0, 0.92)
+	var st_m = SphereMesh.new()
+	st_m.radius = 0.45
+	st_m.height = 0.9
+	for si in range(140):
+		var st = MeshInstance3D.new()
+		st.mesh = st_m
+		st.material_override = st_mat
+		st.position = Vector3(randf_range(-170.0, 170.0), randf_range(38.0, 135.0), randf_range(60.0, 185.0))
+		stars_group.add_child(st)
+	stars_group.visible = false
+	add_child(stars_group)
 
 	cam = Camera3D.new()
 	cam.fov = 58.0
@@ -690,12 +732,19 @@ func on_cycle_weather():
 				ch.text = "मौसम: " + weather_names[weather_idx]
 	if not env_ref or not sky_mat_ref or not sun_ref:
 		return
+	if sun_disc:
+		sun_disc.visible = (weather_idx != 5)
+		sun_disc.position = Vector3(45.0, 48.0, 165.0) if (weather_idx == 1 or weather_idx == 2) else Vector3(25.0, 105.0, 165.0)
+	if moon_disc:
+		moon_disc.visible = (weather_idx == 5)
+	if stars_group:
+		stars_group.visible = (weather_idx == 5)
 	if weather_idx == 0:
 		sky_mat_ref.sky_top_color = Color(0.14, 0.38, 0.72)
 		sky_mat_ref.sky_horizon_color = Color(0.96, 0.74, 0.50)
 		sun_ref.light_color = Color(1.0, 0.93, 0.80)
-		sun_ref.light_energy = 1.55
-		env_ref.ambient_light_energy = 0.78
+		sun_ref.light_energy = 1.85
+		env_ref.ambient_light_energy = 0.88
 		env_ref.fog_light_color = Color(0.88, 0.84, 0.72)
 		env_ref.fog_density = 0.0022
 	elif weather_idx == 1:
@@ -726,8 +775,8 @@ func on_cycle_weather():
 		sky_mat_ref.sky_top_color = Color(0.55, 0.64, 0.74)
 		sky_mat_ref.sky_horizon_color = Color(0.82, 0.86, 0.90)
 		sun_ref.light_color = Color(0.88, 0.92, 0.98)
-		sun_ref.light_energy = 0.90
-		env_ref.ambient_light_energy = 0.68
+		sun_ref.light_energy = 1.25
+		env_ref.ambient_light_energy = 0.75
 		env_ref.fog_light_color = Color(0.82, 0.86, 0.90)
 		env_ref.fog_density = 0.0145
 	elif weather_idx == 5:
