@@ -44,6 +44,13 @@ var sparkles: CPUParticles3D
 var cam: Camera3D
 var ui_font: FontVariation
 var fielders: Array = []
+var weather_idx: int = 0
+var weather_names: Array = ["दोपहर (Sunny)", "सुबह (Morning)", "शाम (Sunset)", "बारिश (Rainy)", "धुंध (Winter Fog)", "रात (Night)"]
+var btn_set_weather = null
+var env_ref = null
+var sky_mat_ref = null
+var sun_ref = null
+
 var chase_phase: int = 0
 var chase_runner: Node3D = null
 var chase_timer: float = 0.0
@@ -150,6 +157,8 @@ func setup_zen_environment():
 	env.fog_density = 0.0022
 	env_node.environment = env
 	add_child(env_node)
+	env_ref = env
+	sky_mat_ref = sky_mat
 
 	var sun = DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-34, 28, 0)
@@ -159,6 +168,7 @@ func setup_zen_environment():
 	sun.shadow_blur = 2.4
 	sun.directional_shadow_max_distance = 130.0
 	add_child(sun)
+	sun_ref = sun
 
 	cam = Camera3D.new()
 	cam.fov = 58.0
@@ -525,8 +535,8 @@ func build_luxury_ui():
 	dim_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	setting_modal.add_child(dim_bg)
 	var set_card = Panel.new()
-	set_card.position = Vector2(65, 320)
-	set_card.size = Vector2(590, 760)
+	set_card.position = Vector2(65, 260)
+	set_card.size = Vector2(590, 860)
 	set_card.add_theme_stylebox_override("panel", glass_sb)
 	setting_modal.add_child(set_card)
 	var s_head = make_lbl(Vector2(215, 30), 38, Color.GOLD)
@@ -545,7 +555,10 @@ func build_luxury_ui():
 	btn_set_home = LangUI.make_pill_button("res://assets/ui/pill_amber.png", ui_font, "", Vector2(55, 465), Vector2(480, 86), 25)
 	btn_set_home.pressed.connect(on_home_pressed)
 	set_card.add_child(btn_set_home)
-	btn_set_resume = LangUI.make_pill_button("res://assets/ui/pill_ruby.png", ui_font, "", Vector2(55, 580), Vector2(480, 86), 25)
+	btn_set_weather = LangUI.make_pill_button("res://assets/ui/pill_sapphire.png", ui_font, "मौसम: " + weather_names[0], Vector2(55, 580), Vector2(480, 86), 24)
+	btn_set_weather.pressed.connect(on_cycle_weather)
+	set_card.add_child(btn_set_weather)
+	btn_set_resume = LangUI.make_pill_button("res://assets/ui/pill_ruby.png", ui_font, "", Vector2(55, 695), Vector2(480, 86), 25)
 	btn_set_resume.pressed.connect(on_close_setting)
 	set_card.add_child(btn_set_resume)
 
@@ -668,6 +681,63 @@ func on_open_setting():
 	paused = true
 	setting_modal.visible = true
 	play_sfx(snd_tip)
+
+func on_cycle_weather():
+	weather_idx = (weather_idx + 1) % weather_names.size()
+	if btn_set_weather:
+		for ch in btn_set_weather.get_children():
+			if ch is Label:
+				ch.text = "मौसम: " + weather_names[weather_idx]
+	if not env_ref or not sky_mat_ref or not sun_ref:
+		return
+	if weather_idx == 0:
+		sky_mat_ref.sky_top_color = Color(0.14, 0.38, 0.72)
+		sky_mat_ref.sky_horizon_color = Color(0.96, 0.74, 0.50)
+		sun_ref.light_color = Color(1.0, 0.93, 0.80)
+		sun_ref.light_energy = 1.55
+		env_ref.ambient_light_energy = 0.78
+		env_ref.fog_light_color = Color(0.88, 0.84, 0.72)
+		env_ref.fog_density = 0.0022
+	elif weather_idx == 1:
+		sky_mat_ref.sky_top_color = Color(0.28, 0.48, 0.78)
+		sky_mat_ref.sky_horizon_color = Color(0.98, 0.76, 0.72)
+		sun_ref.light_color = Color(1.0, 0.86, 0.78)
+		sun_ref.light_energy = 1.25
+		env_ref.ambient_light_energy = 0.72
+		env_ref.fog_light_color = Color(0.92, 0.82, 0.80)
+		env_ref.fog_density = 0.0048
+	elif weather_idx == 2:
+		sky_mat_ref.sky_top_color = Color(0.22, 0.18, 0.45)
+		sky_mat_ref.sky_horizon_color = Color(0.98, 0.45, 0.18)
+		sun_ref.light_color = Color(1.0, 0.62, 0.30)
+		sun_ref.light_energy = 1.35
+		env_ref.ambient_light_energy = 0.65
+		env_ref.fog_light_color = Color(0.95, 0.58, 0.35)
+		env_ref.fog_density = 0.0038
+	elif weather_idx == 3:
+		sky_mat_ref.sky_top_color = Color(0.14, 0.18, 0.24)
+		sky_mat_ref.sky_horizon_color = Color(0.35, 0.42, 0.50)
+		sun_ref.light_color = Color(0.70, 0.80, 0.94)
+		sun_ref.light_energy = 0.72
+		env_ref.ambient_light_energy = 0.52
+		env_ref.fog_light_color = Color(0.42, 0.50, 0.58)
+		env_ref.fog_density = 0.0075
+	elif weather_idx == 4:
+		sky_mat_ref.sky_top_color = Color(0.55, 0.64, 0.74)
+		sky_mat_ref.sky_horizon_color = Color(0.82, 0.86, 0.90)
+		sun_ref.light_color = Color(0.88, 0.92, 0.98)
+		sun_ref.light_energy = 0.90
+		env_ref.ambient_light_energy = 0.68
+		env_ref.fog_light_color = Color(0.82, 0.86, 0.90)
+		env_ref.fog_density = 0.0145
+	elif weather_idx == 5:
+		sky_mat_ref.sky_top_color = Color(0.02, 0.04, 0.12)
+		sky_mat_ref.sky_horizon_color = Color(0.08, 0.14, 0.28)
+		sun_ref.light_color = Color(0.70, 0.82, 1.0)
+		sun_ref.light_energy = 0.85
+		env_ref.ambient_light_energy = 0.48
+		env_ref.fog_light_color = Color(0.08, 0.12, 0.22)
+		env_ref.fog_density = 0.0032
 
 func on_close_setting():
 	paused = false
