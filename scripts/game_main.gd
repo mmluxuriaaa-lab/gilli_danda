@@ -52,6 +52,7 @@ var weather_names_multi: Array = [
 	["હવામાન: બપોર", "હવામાન: સવાર", "હવામાન: સાંજ", "હવામાન: વરસાદ", "હવામાન: ધુમ્મસ", "હવામાન: રાત"]
 ]
 var btn_share_home = null
+var share_modal = null
 var btn_set_weather = null
 var env_ref = null
 var sky_mat_ref = null
@@ -465,9 +466,49 @@ func build_luxury_ui():
 	btn_exit = LangUI.make_pill_button("res://assets/ui/pill_ruby.png", ui_font, "", Vector2(85, 1008), Vector2(550, 94), 25)
 	btn_exit.pressed.connect(on_exit_pressed)
 	home_panel.add_child(btn_exit)
-	btn_share_home = LangUI.make_pill_button("res://assets/ui/pill_emerald.png", ui_font, "दोस्तों को बुलाएं / Share", Vector2(110, 1275), Vector2(500, 76), 22)
+	btn_share_home = LangUI.make_pill_button("res://assets/ui/pill_emerald.png", ui_font, "", Vector2(110, 1275), Vector2(500, 76), 22)
 	btn_share_home.pressed.connect(on_share_game)
 	home_panel.add_child(btn_share_home)
+
+	share_modal = ColorRect.new()
+	share_modal.color = Color(0.0, 0.0, 0.0, 0.78)
+	share_modal.set_anchors_preset(Control.PRESET_FULL_RECT)
+	share_modal.visible = false
+	ui_root.add_child(share_modal)
+
+	var sh_card = Panel.new()
+	sh_card.position = Vector2(65, 340)
+	sh_card.size = Vector2(590, 760)
+	share_modal.add_child(sh_card)
+
+	var sh_title = Label.new()
+	sh_title.text = "दोस्तों को इनवाइट करें / Invite"
+	sh_title.position = Vector2(20, 30)
+	sh_title.size = Vector2(550, 55)
+	sh_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sh_title.add_theme_font_override("font", ui_font)
+	sh_title.add_theme_font_size_override("font_size", 26)
+	sh_card.add_child(sh_title)
+
+	var b_wa = LangUI.make_pill_button("res://assets/ui/pill_emerald.png", ui_font, "WhatsApp पर भेजें", Vector2(55, 115), Vector2(480, 84), 24)
+	b_wa.pressed.connect(on_share_app.bind(0))
+	sh_card.add_child(b_wa)
+
+	var b_tg = LangUI.make_pill_button("res://assets/ui/pill_sapphire.png", ui_font, "Telegram पर भेजें", Vector2(55, 225), Vector2(480, 84), 24)
+	b_tg.pressed.connect(on_share_app.bind(1))
+	sh_card.add_child(b_tg)
+
+	var b_fb = LangUI.make_pill_button("res://assets/ui/pill_amber.png", ui_font, "Facebook पर शेयर करें", Vector2(55, 335), Vector2(480, 84), 24)
+	b_fb.pressed.connect(on_share_app.bind(2))
+	sh_card.add_child(b_fb)
+
+	var b_ig = LangUI.make_pill_button("res://assets/ui/pill_violet.png", ui_font, "Instagram / Copy Link", Vector2(55, 445), Vector2(480, 84), 24)
+	b_ig.pressed.connect(on_share_app.bind(3))
+	sh_card.add_child(b_ig)
+
+	var b_sh_close = LangUI.make_pill_button("res://assets/ui/pill_ruby.png", ui_font, "बंद करें / Close", Vector2(115, 580), Vector2(360, 80), 24)
+	b_sh_close.pressed.connect(func(): share_modal.visible = false)
+	sh_card.add_child(b_sh_close)
 
 	# Championship Map with Wooden Signboards (No text overlap!)
 	map_panel = Control.new()
@@ -755,13 +796,28 @@ func on_open_setting():
 
 func on_share_game():
 	play_sfx(snd_tip)
-	var msg = "आओ साथ में देसी 3D गिल्ली-डंडा खेलें! Download Gilli-Danda 3D: https://github.com/mmluxuriaaa-lab/gilli_danda"
+	var msg = "आओ साथ में देसी 3D गिल्ली-डंडा खेलें! Download Gilli-Danda 3D: https://github.com"
 	DisplayServer.clipboard_set(msg)
-	var enc_msg = msg.replace(" ", "%20")
-	var intent_uri = "intent:#Intent;action=android.intent.action.SEND;type=text/plain;S.android.intent.extra.TEXT=" + enc_msg + ";end"
-	OS.shell_open(intent_uri)
+	if share_modal:
+		share_modal.visible = true
+
+func on_share_app(app_id: int):
+	play_sfx(snd_tip)
+	var repo = "https://github.com"
+	var msg = "आओ साथ में देसी 3D गिल्ली-डंडा खेलें! Download Gilli-Danda 3D: " + repo
+	DisplayServer.clipboard_set(msg)
+	if app_id == 0:
+		OS.shell_open("https://whatsapp.com" + repo)
+	elif app_id == 1:
+		OS.shell_open("https://t.me" + repo + "&text=Play%20Gilli-Danda%203D")
+	elif app_id == 2:
+		OS.shell_open("https://facebook.com" + repo)
+	elif app_id == 3:
+		OS.shell_open("https://instagram.com")
+	if share_modal:
+		share_modal.visible = false
 	if lbl_home_stats:
-		var copied_msgs = ["लिंक कॉपी हो गया! WhatsApp/Insta/FB पर शेयर करें", "Invite Copied! Share on WhatsApp/Insta/FB", "લિંક કોપી થઈ ગઈ! WhatsApp/Insta/FB પર શેર કરો"]
+		var copied_msgs = ["लिंक कॉपी हो गया! पेस्ट करके शेयर करें", "Invite Copied! Paste & Share", "લિંક કોપી થઈ ગઈ! પેસ્ટ કરીને શેર કરો"]
 		lbl_home_stats.text = copied_msgs[lang]
 
 func on_cycle_weather():
