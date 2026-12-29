@@ -143,14 +143,21 @@ func setup_zen_environment():
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.ambient_light_energy = 0.78
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.glow_enabled = true
+	env.glow_intensity = 0.45
+	env.fog_enabled = true
+	env.fog_light_color = Color(0.88, 0.82, 0.68)
+	env.fog_density = 0.0022
 	env_node.environment = env
 	add_child(env_node)
 
 	var sun = DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-34, 28, 0)
 	sun.light_color = Color(1.0, 0.93, 0.80)
-	sun.light_energy = 1.45
+	sun.light_energy = 1.55
 	sun.shadow_enabled = true
+	sun.shadow_blur = 2.4
+	sun.directional_shadow_max_distance = 130.0
 	add_child(sun)
 
 	cam = Camera3D.new()
@@ -1017,7 +1024,7 @@ func _process(delta):
 		elif chase_phase == 2:
 			chase_timer -= dt
 			var hand_y = lerpf(1.35, 0.25, clampf(chase_timer / 0.45, 0.0, 1.0))
-			var r_hand = -chase_runner.transform.basis.x * 0.15 - chase_runner.transform.basis.z * 0.16 + Vector3(0.0, clampf(hand_y, 0.22, 0.76), 0.0)
+			var r_hand = -chase_runner.transform.basis.x * 0.14 - chase_runner.transform.basis.z * 0.11 + Vector3(0.0, clampf(hand_y, 0.22, 0.76), 0.0)
 			gilli_node.position = chase_runner.position + r_hand
 			cam.position = cam.position.lerp(chase_runner.position + Vector3(1.4, 2.1, -4.5), 8.5 * dt)
 			cam.look_at(gilli_node.position, Vector3.UP)

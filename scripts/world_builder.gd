@@ -135,13 +135,13 @@ static func create_polished_gilli(parent: Node3D) -> Node3D:
 	var g_root = Node3D.new()
 	parent.add_child(g_root)
 	var wood = make_mat(Color(0.95, 0.72, 0.18), 0.25, 0.2)
-	var tip = make_mat(Color(0.45, 0.22, 0.08), 0.35, 0.1)
+	var tip = make_mat(Color(0.85, 0.16, 0.12), 0.25, 0.2)
 
 	var center = MeshInstance3D.new()
 	var cm = CylinderMesh.new()
-	cm.top_radius = 0.055
-	cm.bottom_radius = 0.055
-	cm.height = 0.36
+	cm.top_radius = 0.040
+	cm.bottom_radius = 0.040
+	cm.height = 0.26
 	center.mesh = cm
 	center.material_override = wood
 	center.rotation_degrees = Vector3(90, 0, 0)
@@ -150,13 +150,13 @@ static func create_polished_gilli(parent: Node3D) -> Node3D:
 	for z_dir in [-1.0, 1.0]:
 		var cone = MeshInstance3D.new()
 		var tm = CylinderMesh.new()
-		tm.top_radius = 0.008 if z_dir > 0 else 0.055
-		tm.bottom_radius = 0.055 if z_dir > 0 else 0.008
-		tm.height = 0.14
+		tm.top_radius = 0.006 if z_dir > 0 else 0.040
+		tm.bottom_radius = 0.040 if z_dir > 0 else 0.006
+		tm.height = 0.11
 		cone.mesh = tm
 		cone.material_override = tip
 		cone.rotation_degrees = Vector3(90, 0, 0)
-		cone.position = Vector3(0, 0, z_dir * 0.25)
+		cone.position = Vector3(0, 0, z_dir * 0.185)
 		g_root.add_child(cone)
 	return g_root
 
