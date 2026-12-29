@@ -243,10 +243,28 @@ func setup_zen_environment():
 	b_mat.albedo_color = Color(0.98, 0.98, 0.98)
 	var rope_mat = StandardMaterial3D.new()
 	rope_mat.albedo_color = Color(0.95, 0.16, 0.12)
-	for dist_200 in [200.0, 400.0, 600.0, 800.0, 1000.0]:
+	for side_x in [-115.0, 115.0]:
+		var side_line = MeshInstance3D.new()
+		var slm = BoxMesh.new()
+		slm.size = Vector3(0.65, 0.04, 1230.0)
+		side_line.mesh = slm
+		side_line.material_override = b_mat
+		side_line.position = Vector3(side_x, 0.03, 600.0)
+		add_child(side_line)
+		var side_rope = MeshInstance3D.new()
+		var srm = CylinderMesh.new()
+		srm.top_radius = 0.08
+		srm.bottom_radius = 0.08
+		srm.height = 1230.0
+		side_rope.mesh = srm
+		side_rope.material_override = rope_mat
+		side_rope.rotation_degrees = Vector3(90, 0, 0)
+		side_rope.position = Vector3(side_x + (0.45 if side_x > 0 else -0.45), 0.12, 600.0)
+		add_child(side_rope)
+	for dist_200 in [-15.0, 200.0, 400.0, 600.0, 800.0, 1000.0, 1200.0]:
 		var bl = MeshInstance3D.new()
 		var blm = BoxMesh.new()
-		blm.size = Vector3(54.0, 0.04, 0.55)
+		blm.size = Vector3(230.0, 0.04, 0.65)
 		bl.mesh = blm
 		bl.material_override = b_mat
 		bl.position = Vector3(0.0, 0.03, dist_200)
@@ -255,11 +273,11 @@ func setup_zen_environment():
 		var rpm = CylinderMesh.new()
 		rpm.top_radius = 0.08
 		rpm.bottom_radius = 0.08
-		rpm.height = 54.0
+		rpm.height = 230.0
 		rp.mesh = rpm
 		rp.material_override = rope_mat
 		rp.rotation_degrees = Vector3(0, 0, 90)
-		rp.position = Vector3(0.0, 0.12, dist_200 + 0.4)
+		rp.position = Vector3(0.0, 0.12, dist_200 + 0.45)
 		add_child(rp)
 	for dist_400 in [400.0, 800.0, 1200.0]:
 		for sx in [-26.0, 26.0]:
