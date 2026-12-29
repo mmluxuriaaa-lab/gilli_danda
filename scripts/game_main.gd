@@ -46,6 +46,12 @@ var ui_font: FontVariation
 var fielders: Array = []
 var weather_idx: int = 0
 var weather_names: Array = ["दोपहर (Sunny)", "सुबह (Morning)", "शाम (Sunset)", "बारिश (Rainy)", "धुंध (Winter Fog)", "रात (Night)"]
+var weather_names_multi: Array = [
+	["मौसम: दोपहर", "मौसम: सुबह", "मौसम: शाम", "मौसम: बारिश", "मौसम: धुंध", "मौसम: रात"],
+	["Weather: Sunny", "Weather: Morning", "Weather: Sunset", "Weather: Rainy", "Weather: Fog", "Weather: Night"],
+	["હવામાન: બપોર", "હવામાન: સવાર", "હવામાન: સાંજ", "હવામાન: વરસાદ", "હવામાન: ધુમ્મસ", "હવામાન: રાત"]
+]
+var btn_share_home = null
 var btn_set_weather = null
 var env_ref = null
 var sky_mat_ref = null
@@ -459,6 +465,9 @@ func build_luxury_ui():
 	btn_exit = LangUI.make_pill_button("res://assets/ui/pill_ruby.png", ui_font, "", Vector2(85, 1008), Vector2(550, 94), 25)
 	btn_exit.pressed.connect(on_exit_pressed)
 	home_panel.add_child(btn_exit)
+	btn_share_home = LangUI.make_pill_button("res://assets/ui/pill_emerald.png", ui_font, "दोस्तों को बुलाएं / Share", Vector2(110, 1275), Vector2(500, 76), 22)
+	btn_share_home.pressed.connect(on_share_game)
+	home_panel.add_child(btn_share_home)
 
 	# Championship Map with Wooden Signboards (No text overlap!)
 	map_panel = Control.new()
@@ -744,12 +753,19 @@ func on_open_setting():
 	setting_modal.visible = true
 	play_sfx(snd_tip)
 
+func on_share_game():
+	play_sfx(snd_tip)
+	var msg = "आओ साथ में देसी 3D गिल्ली-डंडा खेलें! Download Gilli-Danda 3D: https://github.com/mmluxuriaaa-lab/gilli_danda"
+	DisplayServer.clipboard_set(msg)
+	OS.shell_open("https://wa.me")
+	if lbl_home_stats:
+		var copied_msgs = ["लिंक कॉपी हो गया! WhatsApp/Insta/FB पर शेयर करें", "Invite Copied! Share on WhatsApp/Insta/FB", "લિંક કોપી થઈ ગઈ! WhatsApp/Insta/FB પર શેર કરો"]
+		lbl_home_stats.text = copied_msgs[lang]
+
 func on_cycle_weather():
 	weather_idx = (weather_idx + 1) % weather_names.size()
 	if btn_set_weather:
-		for ch in btn_set_weather.get_children():
-			if ch is Label:
-				ch.text = "मौसम: " + weather_names[weather_idx]
+		btn_set_weather.text = weather_names_multi[lang][weather_idx]
 	if not env_ref or not sky_mat_ref or not sun_ref:
 		return
 	if sun_disc:
@@ -958,6 +974,11 @@ func refresh_ui_texts():
 	btn_shop.text = LangUI.tr_txt(lang, "shop")
 	btn_reset.text = LangUI.tr_txt(lang, "reset")
 	btn_exit.text = LangUI.tr_txt(lang, "exit")
+	if btn_set_weather:
+		btn_set_weather.text = weather_names_multi[lang][weather_idx]
+	if btn_share_home:
+		var sh_lbls = ["दोस्तों को बुलाएं (Share)", "Invite Friends (Share)", "મિત્રોને બોલાવો (Share)"]
+		btn_share_home.text = sh_lbls[lang]
 	lbl_map_title.text = LangUI.tr_txt(lang, "map_title")
 	btn_map_back.text = LangUI.tr_txt(lang, "back")
 	for i in range(map_orbs.size()):
