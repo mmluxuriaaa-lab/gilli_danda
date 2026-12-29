@@ -186,28 +186,48 @@ func setup_zen_environment():
 	add_child(sun_disc)
 	moon_disc = MeshInstance3D.new()
 	var md_m = SphereMesh.new()
-	md_m.radius = 5.2
-	md_m.height = 10.4
+	md_m.radius = 6.2
+	md_m.height = 12.4
 	moon_disc.mesh = md_m
 	var md_mat = StandardMaterial3D.new()
 	md_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	md_mat.albedo_color = Color(0.95, 0.97, 1.0)
+	md_mat.albedo_color = Color(1.0, 0.99, 0.92)
 	moon_disc.material_override = md_mat
-	moon_disc.position = Vector3(-42.0, 88.0, 165.0)
+	moon_disc.position = Vector3(-38.0, 84.0, 155.0)
+	var halo = MeshInstance3D.new()
+	var hm = SphereMesh.new()
+	hm.radius = 10.5
+	hm.height = 21.0
+	halo.mesh = hm
+	var hmat = StandardMaterial3D.new()
+	hmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	hmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	hmat.albedo_color = Color(0.85, 0.92, 1.0, 0.22)
+	halo.material_override = hmat
+	moon_disc.add_child(halo)
 	moon_disc.visible = false
 	add_child(moon_disc)
 	stars_group = Node3D.new()
-	var st_mat = StandardMaterial3D.new()
-	st_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	st_mat.albedo_color = Color(1.0, 1.0, 0.92)
-	var st_m = SphereMesh.new()
-	st_m.radius = 0.45
-	st_m.height = 0.9
-	for si in range(140):
+	var st_mat_w = StandardMaterial3D.new()
+	st_mat_w.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	st_mat_w.albedo_color = Color(1.0, 1.0, 0.96)
+	var st_mat_b = StandardMaterial3D.new()
+	st_mat_b.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	st_mat_b.albedo_color = Color(0.78, 0.88, 1.0)
+	var st_sm = SphereMesh.new()
+	st_sm.radius = 0.26
+	st_sm.height = 0.52
+	var st_lg = SphereMesh.new()
+	st_lg.radius = 0.58
+	st_lg.height = 1.16
+	for si in range(650):
 		var st = MeshInstance3D.new()
-		st.mesh = st_m
-		st.material_override = st_mat
-		st.position = Vector3(randf_range(-170.0, 170.0), randf_range(38.0, 135.0), randf_range(60.0, 185.0))
+		st.mesh = st_lg if (si % 7 == 0) else st_sm
+		st.material_override = st_mat_b if (si % 3 == 0) else st_mat_w
+		var yaw = randf() * TAU
+		var pitch = randf_range(0.14, 1.48)
+		var dist_sky = randf_range(165.0, 195.0)
+		st.position = Vector3(cos(yaw) * cos(pitch) * dist_sky, sin(pitch) * dist_sky, sin(yaw) * cos(pitch) * dist_sky + 35.0)
 		stars_group.add_child(st)
 	stars_group.visible = false
 	add_child(stars_group)
@@ -1086,6 +1106,8 @@ func _input(event):
 			setup_round_positions()
 
 func _process(delta):
+	if stars_group and stars_group.visible:
+		stars_group.rotate_y(0.004 * delta)
 	if screen != Screen.PLAY or paused:
 		return
 	var dt = minf(delta, 0.05)
