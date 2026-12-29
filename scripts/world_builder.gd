@@ -102,7 +102,7 @@ static func create_batsman_with_danda(parent: Node3D) -> Dictionary:
 		root.add_child(hum)
 
 	var hand_pivot = Node3D.new()
-	hand_pivot.position = Vector3(0.22, 0.88, 0.10)
+	hand_pivot.position = Vector3(0.24, 0.85, 0.05)
 	root.add_child(hand_pivot)
 
 	var danda = MeshInstance3D.new()
@@ -112,7 +112,7 @@ static func create_batsman_with_danda(parent: Node3D) -> Dictionary:
 	cm.height = 1.18
 	danda.mesh = cm
 	danda.material_override = make_mat(Color(0.48, 0.25, 0.10), 0.28, 0.15)
-	danda.position = Vector3(0.02, 0.20, 0.34)
+	danda.position = Vector3(0.0, 0.18, 0.28)
 	danda.rotation_degrees = Vector3(52, 0, -10)
 	hand_pivot.add_child(danda)
 

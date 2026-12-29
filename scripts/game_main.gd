@@ -241,19 +241,50 @@ func setup_zen_environment():
 	var b_mat = StandardMaterial3D.new()
 	b_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	b_mat.albedo_color = Color(0.98, 0.98, 0.98)
-	var b200 = MeshInstance3D.new()
-	var bm200 = BoxMesh.new()
-	bm200.size = Vector3(48.0, 0.04, 0.5)
-	b200.mesh = bm200
-	b200.material_override = b_mat
-	b200.position = Vector3(0.0, 0.03, 200.0)
-	add_child(b200)
+	var rope_mat = StandardMaterial3D.new()
+	rope_mat.albedo_color = Color(0.95, 0.16, 0.12)
+	for dist_200 in [200.0, 400.0, 600.0, 800.0, 1000.0]:
+		var bl = MeshInstance3D.new()
+		var blm = BoxMesh.new()
+		blm.size = Vector3(54.0, 0.04, 0.55)
+		bl.mesh = blm
+		bl.material_override = b_mat
+		bl.position = Vector3(0.0, 0.03, dist_200)
+		add_child(bl)
+		var rp = MeshInstance3D.new()
+		var rpm = CylinderMesh.new()
+		rpm.top_radius = 0.08
+		rpm.bottom_radius = 0.08
+		rpm.height = 54.0
+		rp.mesh = rpm
+		rp.material_override = rope_mat
+		rp.rotation_degrees = Vector3(0, 0, 90)
+		rp.position = Vector3(0.0, 0.12, dist_200 + 0.4)
+		add_child(rp)
+	for dist_400 in [400.0, 800.0, 1200.0]:
+		for sx in [-26.0, 26.0]:
+			var pole = MeshInstance3D.new()
+			var pm = CylinderMesh.new()
+			pm.top_radius = 0.07
+			pm.bottom_radius = 0.07
+			pm.height = 4.2
+			pole.mesh = pm
+			pole.material_override = b_mat
+			pole.position = Vector3(sx, 2.1, dist_400)
+			add_child(pole)
+			var fl = MeshInstance3D.new()
+			var fm = BoxMesh.new()
+			fm.size = Vector3(1.6, 0.9, 0.06)
+			fl.mesh = fm
+			fl.material_override = rope_mat
+			fl.position = Vector3(sx + (0.85 if sx < 0 else -0.85), 3.7, dist_400)
+			add_child(fl)
 
 	cam = Camera3D.new()
 	cam.fov = 58.0
 	get_viewport().msaa_3d = Viewport.MSAA_4X
-	cam.position = Vector3(1.65, 2.35, -5.2)
-	cam.look_at(Vector3(0.0, 1.0, 10.0), Vector3.UP)
+	cam.position = Vector3(2.35, 2.45, -6.4)
+	cam.look_at(Vector3(0.35, 1.05, 8.0), Vector3.UP)
 	add_child(cam)
 
 func setup_zen_audio():
@@ -1022,8 +1053,8 @@ func switch_screen(s: Screen):
 	if s == Screen.MAP and map_scroll:
 		map_scroll.set_deferred("scroll_vertical", 11200)
 	if s != Screen.PLAY:
-		cam.position = Vector3(1.65, 2.35, -5.2)
-		cam.look_at(Vector3(0.0, 1.0, 10.0), Vector3.UP)
+		cam.position = Vector3(2.35, 2.45, -6.4)
+		cam.look_at(Vector3(0.35, 1.05, 8.0), Vector3.UP)
 
 func refresh_ui_texts():
 	var lang_names = ["भाषा: हिन्दी", "Lang: English", "ભાષા: ગુજરાતી"]
@@ -1067,7 +1098,7 @@ func refresh_ui_texts():
 func setup_round_positions():
 	input_lock_timer = 0.45
 	state = State.READY_TIP
-	cam.position = Vector3(1.65, 2.35, -5.2)
+	cam.position = Vector3(2.35, 2.45, -6.4)
 	cam.look_at(Vector3(0.0, 0.9, 10.0), Vector3.UP)
 	bounce_count = 0
 	gilli_node.position = Vector3(0.0, 0.12, 0.55)
@@ -1333,13 +1364,17 @@ func _process(delta):
 		gilli_vel.y -= 13.5 * eff_dt
 		gilli_node.position += gilli_vel * eff_dt
 		gilli_node.rotate_x(16.0 * eff_dt)
+		if gilli_node.position.z >= 400.0 and int(gilli_node.position.z) % 400 < 8:
+			sparkles.position = gilli_node.position
+			sparkles.emitting = true
+			lbl_banner.text = "महा-शॉट! 400m+ झंडा पार! शानदार सेलिब्रेशन!"
 
 		var shake_off = Vector3.ZERO
 		if shake_timer > 0.0:
 			shake_timer -= dt
 			shake_off = Vector3((randf() - 0.5) * 0.35, (randf() - 0.5) * 0.35, 0.0)
 
-		var target_cam = Vector3(2.0, 2.5, -5.5) + shake_off if gilli_node.position.z < 28.0 else Vector3(gilli_node.position.x * 0.92, max(gilli_node.position.y * 0.55 + 2.6, 2.4), gilli_node.position.z - 8.5) + shake_off
+		var target_cam = Vector3(2.45, 2.55, -6.5) + shake_off if gilli_node.position.z < 28.0 else Vector3(gilli_node.position.x * 0.92, max(gilli_node.position.y * 0.55 + 2.6, 2.4), gilli_node.position.z - 8.5) + shake_off
 		cam.position = cam.position.lerp(target_cam, 7.5 * dt)
 		cam.look_at(gilli_node.position + Vector3(0, 0.3, 10.0), Vector3.UP)
 
