@@ -466,9 +466,7 @@ func build_luxury_ui():
 	btn_exit = LangUI.make_pill_button("res://assets/ui/pill_ruby.png", ui_font, "", Vector2(85, 1008), Vector2(550, 94), 25)
 	btn_exit.pressed.connect(on_exit_pressed)
 	home_panel.add_child(btn_exit)
-	btn_share_home = LangUI.make_pill_button("res://assets/ui/pill_emerald.png", ui_font, "", Vector2(110, 1275), Vector2(500, 76), 22)
-	btn_share_home.pressed.connect(on_share_game)
-	home_panel.add_child(btn_share_home)
+
 
 	share_modal = ColorRect.new()
 	share_modal.color = Color(0.0, 0.0, 0.0, 0.78)
@@ -1033,7 +1031,7 @@ func refresh_ui_texts():
 	btn_exit.text = LangUI.tr_txt(lang, "exit")
 	if btn_set_weather:
 		btn_set_weather.text = weather_names_multi[lang][weather_idx]
-	if btn_share_home:
+	if false and btn_share_home:
 		var sh_lbls = ["दोस्तों को बुलाएं (Share)", "Invite Friends (Share)", "મિત્રોને બોલાવો (Share)"]
 		btn_share_home.text = sh_lbls[lang]
 	lbl_map_title.text = LangUI.tr_txt(lang, "map_title")
