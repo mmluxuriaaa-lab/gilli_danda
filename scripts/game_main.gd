@@ -796,28 +796,27 @@ func on_open_setting():
 
 func on_share_game():
 	play_sfx(snd_tip)
-	var msg = "आओ साथ में देसी 3D गिल्ली-डंडा खेलें! Download Gilli-Danda 3D: https://github.com"
+	var msg = "आओ साथ में देसी 3D गिल्ली-डंडा खेलें! (Gilli-Danda 3D Premier League)"
 	DisplayServer.clipboard_set(msg)
 	if share_modal:
 		share_modal.visible = true
 
 func on_share_app(app_id: int):
 	play_sfx(snd_tip)
-	var repo = "https://github.com"
-	var msg = "आओ साथ में देसी 3D गिल्ली-डंडा खेलें! Download Gilli-Danda 3D: " + repo
+	var msg = "आओ साथ में देसी 3D गिल्ली-डंडा खेलें! (Gilli-Danda 3D Premier League)"
 	DisplayServer.clipboard_set(msg)
 	if app_id == 0:
-		OS.shell_open("https://whatsapp.com" + repo)
+		OS.shell_open("https://whatsapp.com!")
 	elif app_id == 1:
-		OS.shell_open("https://t.me" + repo + "&text=Play%20Gilli-Danda%203D")
+		OS.shell_open("https://t.me!")
 	elif app_id == 2:
-		OS.shell_open("https://facebook.com" + repo)
+		OS.shell_open("https://facebook.com")
 	elif app_id == 3:
 		OS.shell_open("https://instagram.com")
 	if share_modal:
 		share_modal.visible = false
 	if lbl_home_stats:
-		var copied_msgs = ["लिंक कॉपी हो गया! पेस्ट करके शेयर करें", "Invite Copied! Paste & Share", "લિંક કોપી થઈ ગઈ! પેસ્ટ કરીને શેર કરો"]
+		var copied_msgs = ["इनवाइट मैसेज कॉपी हो गया! पेस्ट करके भेजें", "Invite Message Copied! Paste & Send", "ઇનવાઇટ મેસેજ કોપી થઈ ગયો! પેસ્ટ કરીને મોકલો"]
 		lbl_home_stats.text = copied_msgs[lang]
 
 func on_cycle_weather():
