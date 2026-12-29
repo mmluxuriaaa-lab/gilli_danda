@@ -757,7 +757,9 @@ func on_share_game():
 	play_sfx(snd_tip)
 	var msg = "आओ साथ में देसी 3D गिल्ली-डंडा खेलें! Download Gilli-Danda 3D: https://github.com/mmluxuriaaa-lab/gilli_danda"
 	DisplayServer.clipboard_set(msg)
-	OS.shell_open("https://wa.me")
+	var enc_msg = msg.replace(" ", "%20")
+	var intent_uri = "intent:#Intent;action=android.intent.action.SEND;type=text/plain;S.android.intent.extra.TEXT=" + enc_msg + ";end"
+	OS.shell_open(intent_uri)
 	if lbl_home_stats:
 		var copied_msgs = ["लिंक कॉपी हो गया! WhatsApp/Insta/FB पर शेयर करें", "Invite Copied! Share on WhatsApp/Insta/FB", "લિંક કોપી થઈ ગઈ! WhatsApp/Insta/FB પર શેર કરો"]
 		lbl_home_stats.text = copied_msgs[lang]
