@@ -843,7 +843,7 @@ func setup_round_positions():
 	gilli_vel = Vector3.ZERO
 	batsman_root.rotation_degrees = Vector3(0, -15, 0)
 	WorldBuilder.play_anim(batsman_root, "Idle")
-	danda_pivot.rotation_degrees = Vector3(35, 0, 0)
+	danda_pivot.rotation_degrees = Vector3(16, 14, -26)
 	var is_bat = (innings == 1 and player_bats_first) or (innings == 2 and not player_bats_first)
 	lbl_banner.text = LangUI.tr_txt(lang, "step1_tip") if is_bat else "विपक्षी बैटिंग: शॉट देखने के लिए टैप करें!"
 
@@ -891,7 +891,7 @@ func _input(event):
 			sparkles.restart()
 			sparkles.emitting = true
 			batsman_root.rotation_degrees = Vector3(0, -55, 0)
-			danda_pivot.rotation_degrees = Vector3(-75, 20, 15)
+			danda_pivot.rotation_degrees = Vector3(58, -18, -32)
 			var ai_p = 0.65 + randf() * 0.35
 			gilli_vel = Vector3((randf() - 0.5) * 16.0, 18.0 * ai_p + 11.0, 52.0 * ai_p + 28.0)
 			bounce_count = 0
@@ -903,7 +903,7 @@ func _input(event):
 			sparkles.restart()
 			sparkles.emitting = true
 			gilli_vel = Vector3(0.0, 8.6, 0.05)
-			danda_pivot.rotation_degrees = Vector3(-55, 0, -10)
+			danda_pivot.rotation_degrees = Vector3(-18, 12, -22)
 			lbl_banner.text = LangUI.tr_txt(lang, "step2_swipe")
 			state = State.AIR_SWIPE
 
@@ -926,7 +926,7 @@ func _input(event):
 				var bat_mult = (1.0 + selected_bat * 0.25) * green_bonus
 				gilli_vel = Vector3(dir_x, (14.5 * power_acc + 8.0) * bat_mult, (42.0 * power_acc + 24.0) * bat_mult)
 				batsman_root.rotation_degrees = Vector3(0, -65, 0)
-				danda_pivot.rotation_degrees = Vector3(-85, 25, 20)
+				danda_pivot.rotation_degrees = Vector3(58, -18, -32)
 				bounce_count = 0
 				WorldBuilder.play_anim(batsman_root, "SwordSlash", false)
 				lbl_banner.text = "ज़बरदस्त पावर स्वाइप शॉट!"
@@ -1017,7 +1017,7 @@ func _process(delta):
 		elif chase_phase == 2:
 			chase_timer -= dt
 			var hand_y = lerpf(1.35, 0.25, clampf(chase_timer / 0.45, 0.0, 1.0))
-			var r_hand = chase_runner.transform.basis.x * 0.22 + chase_runner.transform.basis.z * 0.45 + Vector3(0.0, clampf(hand_y, 0.22, 0.88), 0.0)
+			var r_hand = chase_runner.transform.basis.x * 0.22 - chase_runner.transform.basis.z * 0.36 + Vector3(0.0, clampf(hand_y, 0.22, 0.78), 0.0)
 			gilli_node.position = chase_runner.position + r_hand
 			cam.position = cam.position.lerp(chase_runner.position + Vector3(1.4, 2.1, -4.5), 8.5 * dt)
 			cam.look_at(gilli_node.position, Vector3.UP)
@@ -1078,7 +1078,7 @@ func _process(delta):
 			best_f.position += run_dir * 15.5 * dt
 			best_f.look_at(Vector3(gilli_node.position.x, 0.0, gilli_node.position.z), Vector3.UP)
 			if bounce_count == 0 and gilli_node.position.y > 1.75 and gilli_node.position.y < 2.50 and best_d < 1.15:
-				gilli_node.position = best_f.position + best_f.transform.basis.z * 0.44 + best_f.transform.basis.x * 0.22 + Vector3(0.0, 0.92, 0.0)
+				gilli_node.position = best_f.position - best_f.transform.basis.z * 0.36 + best_f.transform.basis.x * 0.22 + Vector3(0.0, 0.78, 0.0)
 				WorldBuilder.play_anim(best_f, "Jump", false)
 				var is_bat_c = (innings == 1 and player_bats_first) or (innings == 2 and not player_bats_first)
 				if is_bat_c:

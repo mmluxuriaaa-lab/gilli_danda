@@ -58,7 +58,7 @@ static func create_gucchi_pit(parent: Node3D) -> Node3D:
 
 static func add_face(r: Node3D):
 	var h = Node3D.new()
-	h.position = Vector3(0.0, 1.56, 0.12)
+	h.position = Vector3(0.0, 1.24, 0.07)
 	r.add_child(h)
 	var ew = make_mat(Color(0.98, 0.98, 0.98), 0.1)
 	var ep = make_mat(Color(0.08, 0.06, 0.05), 0.05)
@@ -103,7 +103,7 @@ static func create_batsman_with_danda(parent: Node3D) -> Dictionary:
 	add_face(root)
 
 	var hand_pivot = Node3D.new()
-	hand_pivot.position = Vector3(0.32, 0.96, 0.28)
+	hand_pivot.position = Vector3(0.24, 0.82, 0.22)
 	root.add_child(hand_pivot)
 
 	var danda = MeshInstance3D.new()
@@ -113,7 +113,7 @@ static func create_batsman_with_danda(parent: Node3D) -> Dictionary:
 	cm.height = 1.18
 	danda.mesh = cm
 	danda.material_override = make_mat(Color(0.48, 0.25, 0.10), 0.28, 0.15)
-	danda.position = Vector3(0.02, -0.36, 0.36)
+	danda.position = Vector3(0.02, -0.32, 0.28)
 	danda.rotation_degrees = Vector3(44, 0, -8)
 	hand_pivot.add_child(danda)
 
