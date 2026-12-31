@@ -299,7 +299,7 @@ func setup_zen_environment():
 			add_child(fl)
 
 	cam = Camera3D.new()
-	cam.fov = 58.0
+	cam.fov = 68.0
 	get_viewport().msaa_3d = Viewport.MSAA_4X
 	cam.position = Vector3(2.35, 2.45, -6.4)
 	cam.look_at(Vector3(0.35, 1.05, 8.0), Vector3.UP)
@@ -679,6 +679,8 @@ func build_luxury_ui():
 	lbl_banner = make_lbl(Vector2(30, 195), 27, Color.YELLOW)
 	lbl_banner.size = Vector2(660, 55)
 	lbl_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl_banner.add_theme_color_override("font_outline_color", Color.BLACK)
+	lbl_banner.add_theme_constant_override("outline_size", 6)
 	hud_panel.add_child(lbl_banner)
 
 	var p_bg = ColorRect.new()
@@ -1117,7 +1119,7 @@ func setup_round_positions():
 	input_lock_timer = 0.45
 	state = State.READY_TIP
 	cam.position = Vector3(2.35, 2.45, -6.4)
-	cam.look_at(Vector3(0.0, 0.9, 10.0), Vector3.UP)
+	cam.look_at(Vector3(-0.2, 1.1, 8.0), Vector3.UP)
 	bounce_count = 0
 	gilli_node.position = Vector3(0.0, 0.12, 0.55)
 	gilli_node.rotation = Vector3.ZERO
@@ -1205,7 +1207,7 @@ func _input(event):
 				var dir_x = clamp(-sw.x / 140.0, -1.0, 1.0) * 6.5
 				var green_bonus = 1.45 if power_acc > 0.68 else 1.0
 				var bat_mult = (1.0 + selected_bat * 0.25) * green_bonus
-				gilli_vel = Vector3(dir_x, (14.5 * power_acc + 8.0) * bat_mult, (42.0 * power_acc + 24.0) * bat_mult)
+				gilli_vel = Vector3(dir_x * 0.6, (8.5 * power_acc + 4.5) * bat_mult, (18.0 * power_acc + 10.0) * bat_mult)
 				batsman_root.rotation_degrees = Vector3(0, -65, 0)
 				danda_pivot.rotation_degrees = Vector3(58, -18, -32)
 				bounce_count = 0
@@ -1360,7 +1362,7 @@ func _process(delta):
 			var run_dir = (Vector3(gilli_node.position.x, 0.0, gilli_node.position.z) - best_f.position).normalized()
 			best_f.position += run_dir * 15.5 * dt
 			best_f.look_at(Vector3(gilli_node.position.x, 0.0, gilli_node.position.z), Vector3.UP)
-			if bounce_count == 0 and gilli_node.position.y > 1.75 and gilli_node.position.y < 2.50 and best_d < 1.15:
+			if bounce_count == 0 and gilli_node.position.y > 0.6 and gilli_node.position.y < 2.8 and best_d < 1.85:
 				gilli_node.position = best_f.position - best_f.transform.basis.z * 0.36 + best_f.transform.basis.x * 0.22 + Vector3(0.0, 0.78, 0.0)
 				WorldBuilder.play_anim(best_f, "Jump", false)
 				var is_bat_c = (innings == 1 and player_bats_first) or (innings == 2 and not player_bats_first)
@@ -1408,8 +1410,8 @@ func _process(delta):
 				sparkles.position = gilli_node.position
 				sparkles.restart()
 				sparkles.emitting = true
-				gilli_vel.y = imp * 0.58
-				gilli_vel.z *= 0.76
+				gilli_vel.y = imp * 0.32
+				gilli_vel.z *= 0.55
 				gilli_vel.x *= 0.80
 				lbl_banner.text = LangUI.tr_txt(lang, "bouncing") + " (" + str(bounce_count) + ")"
 			else:
