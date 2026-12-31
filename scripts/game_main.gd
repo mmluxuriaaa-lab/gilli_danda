@@ -366,8 +366,7 @@ func setup_3d_objects():
 	ground.mesh = gm
 	var g_mat = WorldBuilder.make_mat(Color.WHITE, 0.85)
 	g_mat.albedo_texture = load("res://assets/ui/grass_tex.png")
-	g_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	g_mat.uv1_scale = Vector3(140, 140, 140)
+	g_mat.uv1_scale = Vector3(260, 260, 260)
 	ground.material_override = g_mat
 	ground.position = Vector3(0, -0.25, 95)
 	add_child(ground)
@@ -379,7 +378,6 @@ func setup_3d_objects():
 	pitch.mesh = pm
 	var p_mat = WorldBuilder.make_mat(Color.WHITE, 0.75)
 	p_mat.albedo_texture = load("res://assets/ui/dirt_tex.png")
-	p_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	p_mat.uv1_scale = Vector3(2, 10, 2)
 	pitch.material_override = p_mat
 	pitch.position = Vector3(0, -0.23, 10.0)
@@ -1229,7 +1227,6 @@ func _input(event):
 			if innings == 1:
 				var sc = team_score if is_bat else opp_score
 				lbl_innings_txt.text = "पहली पारी समाप्त: " + str(sc) + " डंडे!\nअब दूसरी टीम की बारी।"
-				lbl_banner.text = ""
 				innings_card.visible = true
 			else:
 				if team_score >= opp_score:
@@ -1238,8 +1235,7 @@ func _input(event):
 					save_game()
 					play_sfx(snd_win)
 					lbl_win_details.text = "आपकी टीम जीत गई! (" + str(team_score) + " vs " + str(opp_score) + ")\n🪙 " + str(coins) + "  |  💎 " + str(diamonds)
-					lbl_banner.text = ""
-							win_card.visible = true
+					win_card.visible = true
 				else:
 					lbl_over_title.text = "विपक्षी टीम जीत गई!"
 					over_card.visible = true
@@ -1446,7 +1442,6 @@ func _process(delta):
 							save_game()
 							play_sfx(snd_win)
 							lbl_win_details.text = "आपकी टीम जीत गई! (" + str(team_score) + " vs " + str(opp_score) + ")\n🪙 " + str(coins) + "  |  💎 " + str(diamonds)
-							lbl_banner.text = ""
 							win_card.visible = true
 							state = State.WIN
 						else:
